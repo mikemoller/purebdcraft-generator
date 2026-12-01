@@ -1,0 +1,132 @@
+{
+  "name": "brass_ingot",
+  "output": "assets/example/textures/item/brass_ingot.png",
+  "category": "item",
+  "nether": false,
+  "transparency": "opaque",
+  "parts": [
+    {
+      "id": "ingot_left_bevel",
+      "shape": "polygon",
+      "points": [
+        [
+          60,
+          316
+        ],
+        [
+          108,
+          224
+        ],
+        [
+          276,
+          304
+        ],
+        [
+          254,
+          412
+        ]
+      ],
+      "fill": "#C99D44",
+      "stroke": "#544016",
+      "inner_glow": {
+        "enabled": true,
+        "opacity": 0.65,
+        "size": 10,
+        "color": "#000000"
+      },
+      "inner_shadow": {
+        "enabled": true,
+        "opacity": 0.75,
+        "angle": 135,
+        "distance": 36,
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "ingot_right_side",
+      "shape": "polygon",
+      "points": [
+        [
+          276,
+          304
+        ],
+        [
+          420,
+          206
+        ],
+        [
+          452,
+          294
+        ],
+        [
+          254,
+          412
+        ]
+      ],
+      "fill": "#916F29",
+      "stroke": "#544016",
+      "inner_glow": {
+        "enabled": true,
+        "opacity": 0.7,
+        "size": 10,
+        "color": "#000000"
+      }
+    },
+    {
+      "id": "ingot_top_face",
+      "shape": "polygon",
+      "points": [
+        [
+          108,
+          224
+        ],
+        [
+          272,
+          114
+        ],
+        [
+          420,
+          206
+        ],
+        [
+          276,
+          304
+        ]
+      ],
+      "fill": "#EDBF63",
+      "stroke": "#544016",
+      "inner_shadow": {
+        "enabled": true,
+        "opacity": 0.85,
+        "angle": 135,
+        "distance": 62,
+        "color": "#FFFFFF"
+      },
+      "facets": [
+        {
+          "points": [
+            [
+              108,
+              224
+            ],
+            [
+              272,
+              114
+            ],
+            [
+              326,
+              148
+            ],
+            [
+              164,
+              250
+            ]
+          ],
+          "color": "#FFFFFF",
+          "mode": "overlay",
+          "opacity": 0.32
+        }
+      ]
+    }
+  ]
+}

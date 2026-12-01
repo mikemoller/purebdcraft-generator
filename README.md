@@ -12,44 +12,50 @@
 
 ---
 
-Generating PureBDCraft-style textures with an AI agent usually fails in predictable ways: rounded blobs instead of faceted pentagons, soft gradients instead of flat 3-tone shading, neon oversaturated colors, and anti-aliased semi-transparent outer edges that turn into dark fringes in Minecraft's 3D item renderer.
+Generating PureBDCraft-style textures with an AI agent usually fails in predictable ways: rounded blobs instead of faceted pentagons, soft gradients instead of flat 3-tone shading, neon oversaturated colors, flat front-on icons instead of PureBDCraft's canonical isometric archetypes, vanilla-gray GUIs instead of warm wood & parchment pentagon slots, and anti-aliased semi-transparent outer edges that turn into dark fringes in Minecraft's 3D item renderer.
 
-**purebdcraft-generator** encodes the official style rules from [BDcraft-Patches/Guides](https://github.com/BDcraft-Patches/Guides) into a portable `SKILL.md` workflow plus three lightweight Python tools (Python 3.10+ and Pillow only) so your agent can author, post-process, audit, preview, and package cohesive PureBDCraft resource packs and mod patches.
+**purebdcraft-generator** encodes both the official style specification from [BDcraft-Patches/Guides](https://github.com/BDcraft-Patches/Guides) and empirical design analysis of Vanilla PureBDcraft 1.21 (`32x`/`64x`) plus 11 modern 1.21 mod patches (Create 6, Mekanism, Refined Storage, Actually Additions, CC:Tweaked, Patchouli, JEI, Curios, AppleSkin, Xaero's) into a portable `SKILL.md` workflow and three lightweight Python tools (Python 3.10+ and Pillow only).
 
 ## What's inside
 
 ```text
 skills/purebdcraft-generator/
-├── SKILL.md                         # Master workflow, non-negotiable style rules, checklist
+├── SKILL.md                         # Master workflow, non-negotiable style rules, archetypes, checklist
 ├── references/
-│   ├── style-guide.md               # Distilled BDcraft-Patches/Guides rules & layer style math
-│   ├── pack-structure.md            # pack_format table (1.12–1.21.11), mod JARs, multi-res layout
-│   ├── palette-and-materials.md     # Grounded material palettes, darker stroke math, part breakdown
+│   ├── style-guide.md               # Distilled BDcraft-Patches/Guides rules & Photoshop layer style math
+│   ├── visual-grammar.md            # Empirical Vanilla 1.21 + mod patch design grammar (items, blocks, GUIs, pixel baselines)
+│   ├── pack-structure.md            # Universal 1.21.x pack.mcmeta, overlays, blockstate variants, CTM, 4x GUIs
+│   ├── palette-and-materials.md     # Controlled material palettes (S~0.42), GUI parchment/steel tokens, tech tiers
 │   └── licensing-and-terms.md       # BDcraft Terms of Use & Mod Support Patch waiver rules
 ├── scripts/
-│   ├── pbdc_render.py               # 512x vector JSON renderer + outer-alpha post-processor
-│   ├── pbdc_pack.py                 # Mod JAR inspector, pack scaffolder, contact sheet, 3x3 tile check, zipper
-│   └── pbdc_audit.py                # Automated style, edge-AA, saturation, color-budget & pack_format auditor
+│   ├── pbdc_render.py               # 512x vector JSON renderer, bevel_frame macro, archetype templates, AA post-processor
+│   ├── pbdc_pack.py                 # Mod JAR inspector, universal pack scaffolder, blockstate variants, contact sheet, tile check, zipper
+│   └── pbdc_audit.py                # Automated style, edge-AA, saturation, color-budget, overlays & .png.mcmeta auditor
 └── examples/
     ├── ruby_gem.json                # Faceted pentagon gem (Inner Glow + 135° Inner Shadow + 3-tone facets)
-    ├── crystal_pickaxe.json         # Multi-component tool (separate outlined parts + overlay blade facets)
+    ├── crystal_pickaxe.json         # Multi-component diagonal tool (pommel, riveted grip, overlay blade facets)
     ├── angular_fish.json            # Multi-part Overworld organic item (<=8 angles, no curves)
-    └── pentagon_ore_block.json      # Seamless tileable ore block (tile_wrap + pentagonal crystals)
+    ├── pentagon_ore_block.json      # Seamless periodic tileable Voronoi stone & pentagon ore block
+    ├── brass_ingot.json             # Canonical 3/4 isometric chamfered ingot
+    ├── brass_casing.json            # Canonical 45°-mitered bevel_frame casing with corner rivets & planks
+    ├── elite_circuit.json           # Canonical 3/4 isometric chamfered tech chip with contact pins & pentagon core
+    └── gui_pentagon_slot.json       # Canonical warm parchment-tan GUI slot with corner pins & centered pentagon
 ```
 
-## Style Rules Enforced
+## Style Rules & Empirical Baselines Enforced
 
-Directly traced to [BDcraft-Patches/Guides](https://github.com/BDcraft-Patches/Guides) (`guides/styleguide_pure_items.png`, `README.md`, `TermsOfUse.txt`):
+Grounded in [BDcraft-Patches/Guides](https://github.com/BDcraft-Patches/Guides) (`styleguide_pure_items.png`, `README.md`, `TermsOfUse.txt`) and empirical measurements across Vanilla PureBDcraft 1.21 (4,232 PNGs):
 
-- **Geometry:** No curves outside Nether assets; cap rounded forms at **8 angles (octagons)** and favor **pentagons**.
+- **Geometry:** No curves outside Nether assets; cap rounded forms at **8 angles (octagons)** and favor **pentagons** (gems, ores, rivets, machine sockets, GUI slots, HUD icons).
 - **Per-component outlines:** Every major shape gets its own outline darker than its primary color — **`4 px` at 512x**, **`2 px` at 256x**, **`1 px` at 128x and below**.
-- **3-tone flat shading & layer styles:** Strictly **3 colors** per part, **no gradients**, light source from **top-left (`135°`)**, with exact Photoshop-equivalent **Stroke**, **Inner Glow** (Black, Overlay `80%`, Choke `95%`), and **Inner Shadow** (White, Overlay `80%`, `135°`, Size `0 px`).
-- **Color discipline:** Vibrant through clean value contrast, never flashy or neon-oversaturated.
-- **Zero outer anti-aliasing:** Hard 1-bit binary outer alpha (`PNG-8`, 256 colors, No Dither, no ICC profile for opaque items; `PNG-24` with binary outer silhouette and inner transparency only where needed).
+- **3-tone flat shading & layer styles:** Strictly **3 tones** per part, **no gradients**, light strictly from **top-left (`135°`)**, with exact Photoshop-equivalent **Stroke**, **Inner Glow** (Black, Overlay `80%`, Choke `95%`), and **Inner Shadow** (White, Overlay `80%`, `135°`, Size `0 px`).
+- **Color discipline:** Vanilla PureBDcraft averages HSV **`S ≈ 0.42`, `V ≈ 0.54`** — rich through clean value contrast, never neon.
+- **Zero outer anti-aliasing & PNG-8 hygiene:** 100% of Vanilla PureBDcraft items have zero outer AA pixels, `≤ 256` unique RGB colors, zero ICC profiles, and zero interlacing (82.5% indexed PNG-8 overall).
+- **Canonical archetypes:** 3/4 isometric trapezoid ingots, 3/4 isometric tech chips with extruded walls & gold contact pins, 45°-mitered riveted `bevel_frame` machine casings, `4×` scaled GUIs (`1024×1024` containers, `72×72` parchment-tan pentagon slots), weighted random `blockstates` terrain variants, and universal `1.21.0–1.21.11` `pack.mcmeta`.
 
 ## Install
 
-With the [skills CLI](https://github.com/vercel-labs/skills) (Claude Code, Cursor, Codex, and other `SKILL.md` agents):
+With the [skills CLI](https://github.com/vercel-labs/skills) (Claude Code, Cursor, Codex, Antigravity, and other `SKILL.md` agents):
 
 ```bash
 npx skills add mikemoller/purebdcraft-generator
@@ -73,24 +79,31 @@ pip install pillow
 ## Quick CLI Examples
 
 ```bash
-# 1. Inspect a mod .jar to list all target textures and animations
+# 1. Inspect a mod .jar to list all target textures and animation strips
 python skills/purebdcraft-generator/scripts/pbdc_pack.py inspect-jar path/to/mod.jar --out manifest.json
 
-# 2. Scaffold a 1.21.1 PureBDCraft resource pack (or --multi-res for 512x..32x)
-python skills/purebdcraft-generator/scripts/pbdc_pack.py init ./my-patch --mc-version 1.21.1 --modid mymod --title "MyMod PureBDCraft Patch" --author "YourName"
+# 2. Scaffold a universal MC 1.21–1.21.11 resource pack (or --multi-res for 512x..32x)
+python skills/purebdcraft-generator/scripts/pbdc_pack.py init ./my-patch --mc-version 1.21.1 --mc-range 1.21-1.21.11 --modid mymod --title "MyMod PureBDCraft Patch" --author "YourName"
 
-# 3. Render declarative vector specs across multiple resolutions with exact 4/2/1px outlines
-python skills/purebdcraft-generator/scripts/pbdc_render.py batch skills/purebdcraft-generator/examples --out-dir ./my-patch --sizes 128
+# 3. Generate canonical PureBDCraft specs from built-in archetype templates
+python skills/purebdcraft-generator/scripts/pbdc_render.py template ingot --name brass_ingot --fill "#C99D44" --modid mymod --out specs/brass_ingot.json
+python skills/purebdcraft-generator/scripts/pbdc_render.py template casing --name steel_casing --frame "#6E757E" --inner "#454A52" --style grille --modid mymod --out specs/steel_casing.json
+python skills/purebdcraft-generator/scripts/pbdc_render.py template tech_chip --name elite_circuit --body "#5A9EBA" --core "#45B6CC" --modid mymod --out specs/elite_circuit.json
+python skills/purebdcraft-generator/scripts/pbdc_render.py template gui_slot --name slot --modid mymod --out specs/slot.json
 
-# 4. Clean an externally generated PNG (strip outer AA fringe + export PNG-8)
+# 4. Batch-render specs natively at each resolution (exact 4/2/1px outlines)
+python skills/purebdcraft-generator/scripts/pbdc_render.py batch ./specs --out-dir ./my-patch --sizes 128 --strict
+
+# 5. Add weighted random blockstate variants to break natural terrain tiling
+python skills/purebdcraft-generator/scripts/pbdc_pack.py blockstate-variants ./my-patch --modid mymod --block slate_stone --variants 4 --weights 50 30 15 5 --rotate-y
+
+# 6. Clean an externally generated PNG (strip outer AA fringe + export PNG-8)
 python skills/purebdcraft-generator/scripts/pbdc_render.py postprocess raw_item.png --out my-patch/assets/mymod/textures/item/custom.png --size 128 --mode opaque
 
-# 5. Audit every texture + pack.mcmeta, then render a visual contact sheet
+# 7. Audit textures, .png.mcmeta & pack.mcmeta, then render visual previews & package .zip
 python skills/purebdcraft-generator/scripts/pbdc_audit.py ./my-patch --resolution 128 --strict
 python skills/purebdcraft-generator/scripts/pbdc_pack.py sheet ./my-patch --out contact_sheet.png
-
-# 6. Package a Minecraft-ready .zip
-python skills/purebdcraft-generator/scripts/pbdc_pack.py zip ./my-patch --out MyMod-PureBDCraft-128x-1.21.1.zip
+python skills/purebdcraft-generator/scripts/pbdc_pack.py zip ./my-patch --out MyMod-PureBDCraft-128x-1.21.zip
 ```
 
 ## Credits & BDcraft Terms Notice

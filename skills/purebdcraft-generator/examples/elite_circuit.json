@@ -1,0 +1,228 @@
+{
+  "name": "elite_circuit",
+  "output": "assets/example/textures/item/elite_circuit.png",
+  "category": "item",
+  "nether": false,
+  "transparency": "opaque",
+  "parts": [
+    {
+      "id": "chip_base_wall",
+      "shape": "polygon",
+      "points": [
+        [
+          62,
+          266
+        ],
+        [
+          256,
+          390
+        ],
+        [
+          450,
+          266
+        ],
+        [
+          450,
+          316
+        ],
+        [
+          256,
+          442
+        ],
+        [
+          62,
+          316
+        ]
+      ],
+      "fill": "#386A7E",
+      "stroke": "#21414E",
+      "inner_glow": {
+        "enabled": true,
+        "opacity": 0.75,
+        "size": 10,
+        "color": "#000000"
+      }
+    },
+    {
+      "id": "contact_pin_0",
+      "shape": "polygon",
+      "points": [
+        [
+          294,
+          368
+        ],
+        [
+          316,
+          354
+        ],
+        [
+          316,
+          384
+        ],
+        [
+          294,
+          398
+        ]
+      ],
+      "fill": "#D49B35",
+      "stroke": "#593E0E"
+    },
+    {
+      "id": "contact_pin_1",
+      "shape": "polygon",
+      "points": [
+        [
+          330,
+          345
+        ],
+        [
+          352,
+          331
+        ],
+        [
+          352,
+          361
+        ],
+        [
+          330,
+          375
+        ]
+      ],
+      "fill": "#D49B35",
+      "stroke": "#593E0E"
+    },
+    {
+      "id": "contact_pin_2",
+      "shape": "polygon",
+      "points": [
+        [
+          366,
+          322
+        ],
+        [
+          388,
+          308
+        ],
+        [
+          388,
+          338
+        ],
+        [
+          366,
+          352
+        ]
+      ],
+      "fill": "#D49B35",
+      "stroke": "#593E0E"
+    },
+    {
+      "id": "contact_pin_3",
+      "shape": "polygon",
+      "points": [
+        [
+          402,
+          299
+        ],
+        [
+          424,
+          285
+        ],
+        [
+          424,
+          315
+        ],
+        [
+          402,
+          329
+        ]
+      ],
+      "fill": "#D49B35",
+      "stroke": "#593E0E"
+    },
+    {
+      "id": "chip_top_plate",
+      "shape": "polygon",
+      "points": [
+        [
+          62,
+          256
+        ],
+        [
+          256,
+          130
+        ],
+        [
+          450,
+          256
+        ],
+        [
+          256,
+          382
+        ]
+      ],
+      "fill": "#5A9EBA",
+      "stroke": "#21414E",
+      "inner_glow": {
+        "enabled": true,
+        "opacity": 0.7,
+        "size": 12,
+        "color": "#000000"
+      },
+      "inner_shadow": {
+        "enabled": true,
+        "opacity": 0.8,
+        "angle": 135,
+        "distance": 74,
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "chip_socket",
+      "shape": "polygon",
+      "points": [
+        [
+          162,
+          256
+        ],
+        [
+          256,
+          194
+        ],
+        [
+          350,
+          256
+        ],
+        [
+          256,
+          318
+        ]
+      ],
+      "fill": "#44788D",
+      "stroke": "#21414E"
+    },
+    {
+      "id": "tier_core",
+      "shape": "regular_polygon",
+      "cx": 256,
+      "cy": 248,
+      "radius": 62,
+      "sides": 5,
+      "rotation": -90,
+      "fill": "#45B6CC",
+      "stroke": "#164B56",
+      "inner_glow": {
+        "enabled": true,
+        "opacity": 0.75,
+        "size": 10,
+        "color": "#000000"
+      },
+      "inner_shadow": {
+        "enabled": true,
+        "opacity": 0.85,
+        "angle": 135,
+        "distance": 42,
+        "color": "#FFFFFF"
+      }
+    }
+  ]
+}

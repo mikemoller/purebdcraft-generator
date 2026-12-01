@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """
-PureBDCraft Vector-First Texture Renderer & Post-Processor.
+PureBDCraft Vector-First Texture Renderer, Archetype Templates & Post-Processor.
 
 Implements the official PureBDCraft Item Style Guidelines from
-https://github.com/BDcraft-Patches/Guides (styleguide_pure_items.png):
+https://github.com/BDcraft-Patches/Guides (styleguide_pure_items.png) plus
+empirical block/tech/GUI archetypes from Vanilla PureBDcraft 1.21 and modern
+1.21 mod patches:
   - Faceted polygon geometry (<= 8 vertices unless Nether; pentagons favored)
+  - 45-deg mitered bevel_frame primitive (lit top/left, shadowed bottom/right + rivets)
   - Per-component darker-than-primary outlines (4px @ 512x, 2px @ 256x, 1px @ <=128x)
   - Exact Photoshop-equivalent Layer Styles:
       * Stroke (Center, Normal, 100%)
@@ -12,7 +15,7 @@ https://github.com/BDcraft-Patches/Guides (styleguide_pure_items.png):
       * Inner Shadow (135 deg top-left, White, Overlay 80%, Size 0px hard edge)
   - 3-tone flat comic shading via crisp black/white Overlay facets (no gradients)
   - Hard 1-bit binary outer alpha (zero anti-aliasing edge halos)
-  - PNG-8 (256 colors, No Dither, binary alpha, no ICC) for opaque items
+  - PNG-8 (<=256 colors, No Dither, binary alpha, no ICC) for opaque items
     and PNG-24 (RGBA, binary outer silhouette, no ICC) for inner-alpha items.
 
 Dependencies: Python 3.10+ and Pillow (PIL).
@@ -41,6 +44,19 @@ def parse_hex_color(value: str) -> tuple[int, int, int]:
     if len(s) != 6:
         raise ValueError(f"Invalid hex color: {value!r}")
     return (int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16))
+
+
+def rgb_to_hex(rgb: tuple[int, int, int]) -> str:
+    return f"#{rgb[0]:02X}{rgb[1]:02X}{rgb[2]:02X}"
+
+
+def adjust_hsv(rgb: tuple[int, int, int], v_mul: float = 1.0, s_mul: float = 1.0) -> tuple[int, int, int]:
+    r, g, b = (c / 255.0 for c in rgb)
+    h, s, v = colorsys.rgb_to_hsv(r, g, b)
+    ns = max(0.0, min(1.0, s * s_mul))
+    nv = max(0.04, min(0.98, v * v_mul))
+    nr, ng, nb = colorsys.hsv_to_rgb(h, ns, nv)
+    return (int(round(nr * 255)), int(round(ng * 255)), int(round(nb * 255)))
 
 
 def derive_stroke_color(fill_rgb: tuple[int, int, int], darken: float = 0.42) -> tuple[int, int, int]:
@@ -118,6 +134,87 @@ def morph_dilate(mask: Image.Image, radius: int, tile_wrap: bool = False) -> Ima
     return out
 
 
+def expand_bevel_frame_parts(part: dict[str, Any]) -> list[dict[str, Any]]:
+    """
+    Expand a 'bevel_frame' macro into PureBDCraft's canonical 4-piece 45-deg mitered
+    frame (top/left lit, bottom/right shadowed) plus optional pentagonal corner rivets.
+    """
+    x = float(part.get("x", 0.0))
+    y = float(part.get("y", 0.0))
+    w = float(part.get("w", MASTER_SIZE))
+    h = float(part.get("h", MASTER_SIZE))
+    b = float(part.get("border", 60.0))
+    fill_rgb = parse_hex_color(part["fill"])
+    stroke = part.get("stroke", "auto")
+    if stroke == "auto":
+        stroke = rgb_to_hex(derive_stroke_color(fill_rgb))
+    pid = part.get("id", "frame")
+
+    lit_top = rgb_to_hex(adjust_hsv(fill_rgb, v_mul=1.18, s_mul=0.92))
+    lit_left = rgb_to_hex(adjust_hsv(fill_rgb, v_mul=1.08, s_mul=0.96))
+    dark_right = rgb_to_hex(adjust_hsv(fill_rgb, v_mul=0.82, s_mul=1.06))
+    dark_bottom = rgb_to_hex(adjust_hsv(fill_rgb, v_mul=0.70, s_mul=1.10))
+
+    sub_parts: list[dict[str, Any]] = [
+        {
+            "id": f"{pid}_top",
+            "shape": "polygon",
+            "points": [[x, y], [x + w, y], [x + w - b, y + b], [x + b, y + b]],
+            "fill": lit_top,
+            "stroke": stroke,
+        },
+        {
+            "id": f"{pid}_left",
+            "shape": "polygon",
+            "points": [[x, y], [x + b, y + b], [x + b, y + h - b], [x, y + h]],
+            "fill": lit_left,
+            "stroke": stroke,
+        },
+        {
+            "id": f"{pid}_right",
+            "shape": "polygon",
+            "points": [[x + w, y], [x + w, y + h], [x + w - b, y + h - b], [x + w - b, y + b]],
+            "fill": dark_right,
+            "stroke": stroke,
+        },
+        {
+            "id": f"{pid}_bottom",
+            "shape": "polygon",
+            "points": [[x + b, y + h - b], [x + w - b, y + h - b], [x + w, y + h], [x, y + h]],
+            "fill": dark_bottom,
+            "stroke": stroke,
+        },
+    ]
+
+    if part.get("rivets", False):
+        rivet_fill = part.get("rivet_color") or rgb_to_hex(adjust_hsv(fill_rgb, v_mul=1.22, s_mul=0.85))
+        rivet_stroke = stroke
+        rr = float(part.get("rivet_radius", max(10.0, b * 0.24)))
+        inset = b * 0.5
+        corners = [
+            (x + inset, y + inset),
+            (x + w - inset, y + inset),
+            (x + inset, y + h - inset),
+            (x + w - inset, y + h - inset),
+        ]
+        for idx, (rx, ry) in enumerate(corners):
+            sub_parts.append(
+                {
+                    "id": f"{pid}_rivet_{idx}",
+                    "shape": "regular_polygon",
+                    "cx": rx,
+                    "cy": ry,
+                    "radius": rr,
+                    "sides": 5,
+                    "rotation": -90 + idx * 18,
+                    "fill": rivet_fill,
+                    "stroke": rivet_stroke,
+                    "inner_shadow": {"enabled": True, "opacity": 0.70, "angle": 135, "distance": max(8, int(rr * 0.8)), "color": "#FFFFFF"},
+                }
+            )
+    return sub_parts
+
+
 def expand_shape_points(part: dict[str, Any], allow_curves: bool) -> list[tuple[float, float]]:
     """Convert a declarative part definition into polygon vertices in 512x master space."""
     shape = part.get("shape", "polygon")
@@ -131,7 +228,7 @@ def expand_shape_points(part: dict[str, Any], allow_curves: bool) -> list[tuple[
         radius = float(part["radius"])
         sides = int(part.get("sides", 5))
         rotation_deg = float(part.get("rotation", -90.0))
-        jitter = part.get("jitter")  # Optional list of per-vertex radius multipliers
+        jitter = part.get("jitter")
         pts = []
         for i in range(sides):
             ang = math.radians(rotation_deg + (360.0 * i / sides))
@@ -196,15 +293,19 @@ def draw_polygon_mask(
     scale = size / float(MASTER_SIZE)
     mask = Image.new("L", (size, size), 0)
     draw = ImageDraw.Draw(mask)
-    offsets = [(-size, -size), (0, -size), (size, -size),
-               (-size, 0),     (0, 0),     (size, 0),
-               (-size, size),  (0, size),  (size, size)] if tile_wrap else [(0, 0)]
+    offsets = (
+        [
+            (-size, -size), (0, -size), (size, -size),
+            (-size, 0),     (0, 0),     (size, 0),
+            (-size, size),  (0, size),  (size, size),
+        ]
+        if tile_wrap
+        else [(0, 0)]
+    )
     scaled_base = [(round(x * scale), round(y * scale)) for x, y in points_512]
     for ox, oy in offsets:
         shifted = [(x + ox, y + oy) for x, y in scaled_base]
         draw.polygon(shifted, fill=255)
-    # PIL ImageDraw.polygon on mode "L" is strictly non-antialiased (0 or 255),
-    # threshold defensively anyway.
     return mask.point(lambda p: 255 if p >= 128 else 0)
 
 
@@ -228,8 +329,6 @@ def apply_inner_shadow(
     color_rgb = parse_hex_color(cfg.get("color", "#FFFFFF"))
     mode = cfg.get("mode", "overlay")
 
-    # Photoshop angle convention: 0=right, 90=up, 135=top-left.
-    # Light comes FROM angle_deg -> shadow/mask shifts AWAY from light:
     rad = math.radians(angle_deg)
     dx = int(round(-math.cos(rad) * distance))
     dy = int(round(math.sin(rad) * distance))
@@ -307,12 +406,7 @@ def apply_facets(
 
 
 def compute_center_stroke_mask(part_mask: Image.Image, width: int, tile_wrap: bool = False) -> Image.Image:
-    """
-    Compute a crisp Center-positioned stroke mask of exact pixel width `width`.
-    For width=1: 1px inner-edge outline (stays cleanly inside bounds).
-    For width=2: 1px outer + 1px inner.
-    For width=4: 2px outer + 2px inner.
-    """
+    """Compute a crisp Center-positioned stroke mask of exact pixel width `width`."""
     if width <= 0:
         return Image.new("L", part_mask.size, 0)
     if width == 1:
@@ -341,14 +435,21 @@ def render_spec(
         bg_rgb = parse_hex_color(bg_hex)
         canvas = Image.new("RGBA", (size, size), (*bg_rgb, 255))
     elif category == "block" and spec.get("transparency", "opaque") == "opaque":
-        # Full solid block fallback background if not specified
         canvas = Image.new("RGBA", (size, size), (128, 128, 128, 255))
     else:
         canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
 
     base_stroke_w = stroke_width_for_size(size)
 
-    for idx, part in enumerate(spec.get("parts", [])):
+    # Expand macro shapes (e.g. bevel_frame) before rendering
+    expanded_parts: list[dict[str, Any]] = []
+    for part in spec.get("parts", []):
+        if part.get("shape") == "bevel_frame":
+            expanded_parts.extend(expand_bevel_frame_parts(part))
+        else:
+            expanded_parts.append(part)
+
+    for idx, part in enumerate(expanded_parts):
         part_id = part.get("id", f"part_{idx}")
         pts = expand_shape_points(part, allow_curves=allow_curves)
         fill_rgb = parse_hex_color(part["fill"])
@@ -358,22 +459,18 @@ def render_spec(
         part_mask = draw_polygon_mask(size, pts, tile_wrap=tile_wrap)
         part_rgb = Image.new("RGB", (size, size), fill_rgb)
 
-        # 1. Inner Shadow (135 deg top-left white overlay highlight)
         inner_shadow_cfg = part.get("inner_shadow")
         if inner_shadow_cfg:
             part_rgb = apply_inner_shadow(part_rgb, part_mask, size, inner_shadow_cfg, tile_wrap=tile_wrap)
 
-        # 2. Inner Glow (black overlay darkened inner border)
         inner_glow_cfg = part.get("inner_glow")
         if inner_glow_cfg:
             part_rgb = apply_inner_glow(part_rgb, part_mask, size, inner_glow_cfg, tile_wrap=tile_wrap)
 
-        # 3. Custom 3-tone overlay facets (black/white shape layers)
         facets = part.get("facets", [])
         if facets:
             part_rgb = apply_facets(part_rgb, part_mask, size, facets, tile_wrap=tile_wrap)
 
-        # Composite filled interior onto canvas
         if part_alpha >= 255:
             part_rgba = Image.merge("RGBA", (*part_rgb.split(), part_mask))
         else:
@@ -381,7 +478,6 @@ def render_spec(
             part_rgba = Image.merge("RGBA", (*part_rgb.split(), scaled_mask))
         canvas = Image.alpha_composite(canvas, part_rgba)
 
-        # 4. Darker-than-primary Stroke (Center, Normal, 100%)
         stroke_cfg = part.get("stroke", "auto")
         if stroke_cfg not in (None, False, "none"):
             if stroke_cfg == "auto":
@@ -413,8 +509,8 @@ def enforce_outer_binary_alpha(img: Image.Image, alpha_threshold: int = 128, pre
     """
     Eliminate semi-transparent outer anti-aliasing fringe pixels.
     - preserve_inner=False (opaque items): every pixel becomes strictly alpha 0 or 255.
-    - preserve_inner=True (inner-alpha items): only pixels touching transparent background
-      (flood-filled exterior + 1px frontier) are binarized; interior translucency stays intact.
+    - preserve_inner=True (inner-alpha items): only pixels touching transparent exterior
+      are binarized; interior translucency stays intact.
     """
     rgba = img.convert("RGBA")
     r, g, b, a = rgba.split()
@@ -423,8 +519,6 @@ def enforce_outer_binary_alpha(img: Image.Image, alpha_threshold: int = 128, pre
         bin_a = a.point(lambda p: 255 if p >= alpha_threshold else 0)
         return Image.merge("RGBA", (r, g, b, bin_a))
 
-    # For inner-alpha items: binarize any semi-transparent pixel that touches the exterior
-    # (alpha == 0) so outer edges remain razor sharp while inner glass/fluid stays translucent.
     w, h = rgba.size
     a_px = a.load()
     visited = [[False] * w for _ in range(h)]
@@ -473,11 +567,9 @@ def save_pbdc_png(img: Image.Image, out_path: Path, mode: str = "opaque", colors
     rgba = enforce_outer_binary_alpha(img, preserve_inner=(mode == "inner-alpha"))
 
     if mode == "inner-alpha":
-        # Strip metadata/ICC profile by saving clean RGBA PNG-24
         rgba.save(out_path, format="PNG", optimize=True)
         return
 
-    # PNG-8 with binary transparency, No Dither, no ICC profile
     r, g, b, a = rgba.split()
     has_transparency = a.getextrema()[0] == 0
 
@@ -490,7 +582,6 @@ def save_pbdc_png(img: Image.Image, out_path: Path, mode: str = "opaque", colors
         pal.save(out_path, format="PNG", optimize=True)
         return
 
-    # Reserve palette index 255 for transparent pixels
     max_opaque_colors = min(255, max(2, colors - 1))
     raw_pixels = rgba.get_flattened_data() if hasattr(rgba, "get_flattened_data") else rgba.getdata()
     opaque_pixels = [px[:3] for px in raw_pixels if px[3] >= 128]
@@ -506,7 +597,6 @@ def save_pbdc_png(img: Image.Image, out_path: Path, mode: str = "opaque", colors
     palette = quantized.getpalette() or [0] * 768
     if len(palette) < 768:
         palette = palette + [0] * (768 - len(palette))
-    # Index 255 = transparent color slot
     palette[255 * 3 : 255 * 3 + 3] = [0, 0, 0]
     quantized.putpalette(palette)
 
@@ -536,10 +626,8 @@ def postprocess_image(
         if w == h:
             target = (size, size)
         else:
-            # Preserve aspect ratio (e.g. animated vertical strips or GUI sheets)
             scale = size / float(w)
             target = (size, max(1, int(round(h * scale))))
-        # Use LANCZOS on RGB and NEAREST/hard-threshold on alpha to avoid halo bleed
         rgb = img.convert("RGB").resize(target, Image.Resampling.LANCZOS)
         alpha = img.getchannel("A").resize(target, Image.Resampling.BICUBIC)
         img = Image.merge("RGBA", (*rgb.split(), alpha))
@@ -550,6 +638,324 @@ def postprocess_image(
         preserve_inner=(mode == "inner-alpha"),
     )
     save_pbdc_png(img, out_path, mode=mode, colors=colors)
+
+
+# ---------------------------------------------------------------------------
+# Canonical PureBDCraft Archetype Spec Builders (observed in Vanilla 1.21 + mods)
+# ---------------------------------------------------------------------------
+
+def build_ingot_spec(name: str, fill_hex: str, modid: str) -> dict[str, Any]:
+    """Canonical 3/4 isometric chamfered PureBDCraft ingot (bottom-left -> top-right)."""
+    base = parse_hex_color(fill_hex)
+    stroke = rgb_to_hex(derive_stroke_color(base))
+    top_hex = rgb_to_hex(adjust_hsv(base, v_mul=1.18, s_mul=0.88))
+    left_hex = fill_hex
+    right_hex = rgb_to_hex(adjust_hsv(base, v_mul=0.72, s_mul=1.08))
+    return {
+        "name": name,
+        "output": f"assets/{modid}/textures/item/{name}.png",
+        "category": "item",
+        "nether": False,
+        "transparency": "opaque",
+        "parts": [
+            {
+                "id": "ingot_left_bevel",
+                "shape": "polygon",
+                "points": [[60, 316], [108, 224], [276, 304], [254, 412]],
+                "fill": left_hex,
+                "stroke": stroke,
+                "inner_glow": {"enabled": True, "opacity": 0.65, "size": 10, "color": "#000000"},
+                "inner_shadow": {"enabled": True, "opacity": 0.75, "angle": 135, "distance": 36, "color": "#FFFFFF"},
+            },
+            {
+                "id": "ingot_right_side",
+                "shape": "polygon",
+                "points": [[276, 304], [420, 206], [452, 294], [254, 412]],
+                "fill": right_hex,
+                "stroke": stroke,
+                "inner_glow": {"enabled": True, "opacity": 0.70, "size": 10, "color": "#000000"},
+            },
+            {
+                "id": "ingot_top_face",
+                "shape": "polygon",
+                "points": [[108, 224], [272, 114], [420, 206], [276, 304]],
+                "fill": top_hex,
+                "stroke": stroke,
+                "inner_shadow": {"enabled": True, "opacity": 0.85, "angle": 135, "distance": 62, "color": "#FFFFFF"},
+                "facets": [
+                    {
+                        "points": [[108, 224], [272, 114], [326, 148], [164, 250]],
+                        "color": "#FFFFFF",
+                        "mode": "overlay",
+                        "opacity": 0.32,
+                    }
+                ],
+            },
+        ],
+    }
+
+
+def build_casing_spec(
+    name: str,
+    frame_hex: str,
+    inner_hex: str,
+    style: str,
+    rivets: bool,
+    modid: str,
+) -> dict[str, Any]:
+    """Canonical PureBDCraft beveled casing / storage block (Create, Mekanism, Vanilla)."""
+    inner_rgb = parse_hex_color(inner_hex)
+    inner_stroke = rgb_to_hex(derive_stroke_color(inner_rgb))
+    parts: list[dict[str, Any]] = [
+        {
+            "id": "inner_panel",
+            "shape": "rect",
+            "x": 54,
+            "y": 54,
+            "w": 404,
+            "h": 404,
+            "fill": inner_hex,
+            "stroke": "none",
+            "inner_glow": {"enabled": True, "opacity": 0.65, "size": 14, "color": "#000000"},
+        }
+    ]
+
+    if style == "brushed":
+        parts[0]["facets"] = [
+            {"points": [[54, 150], [150, 54], [250, 54], [54, 250]], "color": "#FFFFFF", "mode": "overlay", "opacity": 0.25},
+            {"points": [[210, 458], [458, 210], [458, 290], [290, 458]], "color": "#FFFFFF", "mode": "overlay", "opacity": 0.18},
+            {"points": [[280, 458], [458, 280], [458, 458]], "color": "#000000", "mode": "overlay", "opacity": 0.25},
+        ]
+    elif style == "planks":
+        plank_alt = rgb_to_hex(adjust_hsv(inner_rgb, v_mul=0.92, s_mul=1.04))
+        for i in range(4):
+            py = 60 + i * 98
+            parts.append(
+                {
+                    "id": f"plank_{i}",
+                    "shape": "rect",
+                    "x": 60,
+                    "y": py,
+                    "w": 392,
+                    "h": 98,
+                    "fill": inner_hex if i % 2 == 0 else plank_alt,
+                    "stroke": inner_stroke,
+                    "inner_shadow": {"enabled": True, "opacity": 0.55, "angle": 135, "distance": 18, "color": "#FFFFFF"},
+                }
+            )
+    elif style == "grille":
+        bar_dark = rgb_to_hex(adjust_hsv(inner_rgb, v_mul=0.55, s_mul=1.05))
+        for i in range(4):
+            gx = 96 + i * 86
+            parts.append(
+                {
+                    "id": f"grille_slot_{i}",
+                    "shape": "chamfer_rect",
+                    "x": gx,
+                    "y": 94,
+                    "w": 52,
+                    "h": 324,
+                    "chamfer": 10,
+                    "fill": bar_dark,
+                    "stroke": inner_stroke,
+                    "inner_glow": {"enabled": True, "opacity": 0.75, "size": 10, "color": "#000000"},
+                }
+            )
+    elif style == "pentagon_port":
+        port_dark = rgb_to_hex(adjust_hsv(inner_rgb, v_mul=0.30))
+        parts.append(
+            {
+                "id": "port_ring",
+                "shape": "regular_polygon",
+                "cx": 256,
+                "cy": 256,
+                "radius": 132,
+                "sides": 5,
+                "rotation": -90,
+                "fill": rgb_to_hex(adjust_hsv(inner_rgb, v_mul=0.80)),
+                "stroke": inner_stroke,
+                "inner_shadow": {"enabled": True, "opacity": 0.75, "angle": 135, "distance": 36, "color": "#FFFFFF"},
+            }
+        )
+        parts.append(
+            {
+                "id": "port_hole",
+                "shape": "regular_polygon",
+                "cx": 256,
+                "cy": 256,
+                "radius": 82,
+                "sides": 5,
+                "rotation": -90,
+                "fill": port_dark,
+                "stroke": inner_stroke,
+            }
+        )
+
+    parts.append(
+        {
+            "id": "outer_frame",
+            "shape": "bevel_frame",
+            "x": 0,
+            "y": 0,
+            "w": 512,
+            "h": 512,
+            "border": 62,
+            "fill": frame_hex,
+            "stroke": "auto",
+            "rivets": rivets,
+        }
+    )
+    return {
+        "name": name,
+        "output": f"assets/{modid}/textures/block/{name}.png",
+        "category": "block",
+        "nether": False,
+        "transparency": "opaque",
+        "background": inner_hex,
+        "parts": parts,
+    }
+
+
+def build_tech_chip_spec(name: str, body_hex: str, core_hex: str, pin_hex: str, modid: str) -> dict[str, Any]:
+    """Canonical 3/4 isometric chamfered PureBDCraft processor / circuit / disk item."""
+    body_rgb = parse_hex_color(body_hex)
+    body_stroke = rgb_to_hex(derive_stroke_color(body_rgb))
+    wall_hex = rgb_to_hex(adjust_hsv(body_rgb, v_mul=0.68, s_mul=1.08))
+    core_rgb = parse_hex_color(core_hex)
+    core_stroke = rgb_to_hex(derive_stroke_color(core_rgb))
+    pin_rgb = parse_hex_color(pin_hex)
+    pin_stroke = rgb_to_hex(derive_stroke_color(pin_rgb))
+
+    parts: list[dict[str, Any]] = [
+        {
+            "id": "chip_base_wall",
+            "shape": "polygon",
+            "points": [[62, 266], [256, 390], [450, 266], [450, 316], [256, 442], [62, 316]],
+            "fill": wall_hex,
+            "stroke": body_stroke,
+            "inner_glow": {"enabled": True, "opacity": 0.75, "size": 10, "color": "#000000"},
+        }
+    ]
+    # Contact pins along front-right edge
+    for i in range(4):
+        ox = 294 + i * 36
+        oy = 368 - i * 23
+        parts.append(
+            {
+                "id": f"contact_pin_{i}",
+                "shape": "polygon",
+                "points": [[ox, oy], [ox + 22, oy - 14], [ox + 22, oy + 16], [ox, oy + 30]],
+                "fill": pin_hex,
+                "stroke": pin_stroke,
+            }
+        )
+    parts.extend(
+        [
+            {
+                "id": "chip_top_plate",
+                "shape": "polygon",
+                "points": [[62, 256], [256, 130], [450, 256], [256, 382]],
+                "fill": body_hex,
+                "stroke": body_stroke,
+                "inner_glow": {"enabled": True, "opacity": 0.70, "size": 12, "color": "#000000"},
+                "inner_shadow": {"enabled": True, "opacity": 0.80, "angle": 135, "distance": 74, "color": "#FFFFFF"},
+            },
+            {
+                "id": "chip_socket",
+                "shape": "polygon",
+                "points": [[162, 256], [256, 194], [350, 256], [256, 318]],
+                "fill": rgb_to_hex(adjust_hsv(body_rgb, v_mul=0.76)),
+                "stroke": body_stroke,
+            },
+            {
+                "id": "tier_core",
+                "shape": "regular_polygon",
+                "cx": 256,
+                "cy": 248,
+                "radius": 62,
+                "sides": 5,
+                "rotation": -90,
+                "fill": core_hex,
+                "stroke": core_stroke,
+                "inner_glow": {"enabled": True, "opacity": 0.75, "size": 10, "color": "#000000"},
+                "inner_shadow": {"enabled": True, "opacity": 0.85, "angle": 135, "distance": 42, "color": "#FFFFFF"},
+            },
+        ]
+    )
+    return {
+        "name": name,
+        "output": f"assets/{modid}/textures/item/{name}.png",
+        "category": "item",
+        "nether": False,
+        "transparency": "opaque",
+        "parts": parts,
+    }
+
+
+def build_gui_slot_spec(name: str, bg_hex: str, pentagon_hex: str, modid: str) -> dict[str, Any]:
+    """Canonical PureBDCraft GUI slot (warm parchment tan + corner pins + centered pentagon)."""
+    bg_rgb = parse_hex_color(bg_hex)
+    border_hex = rgb_to_hex(adjust_hsv(bg_rgb, v_mul=0.78, s_mul=1.08))
+    pin_outer = rgb_to_hex(adjust_hsv(bg_rgb, v_mul=0.84))
+    pin_inner = rgb_to_hex(adjust_hsv(bg_rgb, v_mul=1.22, s_mul=0.65))
+    parts: list[dict[str, Any]] = [
+        {
+            "id": "slot_plate",
+            "shape": "chamfer_rect",
+            "x": 16,
+            "y": 16,
+            "w": 480,
+            "h": 480,
+            "chamfer": 28,
+            "fill": bg_hex,
+            "stroke": border_hex,
+        },
+        {
+            "id": "slot_pentagon",
+            "shape": "regular_polygon",
+            "cx": 256,
+            "cy": 262,
+            "radius": 116,
+            "sides": 5,
+            "rotation": -54,
+            "fill": pentagon_hex,
+            "stroke": "none",
+        },
+    ]
+    for idx, (px, py) in enumerate([(76, 76), (436, 76), (76, 436), (436, 436)]):
+        parts.append(
+            {
+                "id": f"corner_pin_{idx}",
+                "shape": "regular_polygon",
+                "cx": px,
+                "cy": py,
+                "radius": 28,
+                "sides": 8,
+                "fill": pin_outer,
+                "stroke": "none",
+            }
+        )
+        parts.append(
+            {
+                "id": f"corner_pin_dot_{idx}",
+                "shape": "regular_polygon",
+                "cx": px,
+                "cy": py,
+                "radius": 10,
+                "sides": 5,
+                "fill": pin_inner,
+                "stroke": "none",
+            }
+        )
+    return {
+        "name": name,
+        "output": f"assets/{modid}/textures/gui/sprites/{name}.png",
+        "category": "gui",
+        "nether": False,
+        "transparency": "opaque",
+        "background": border_hex,
+        "parts": parts,
+    }
 
 
 def cmd_render(args: argparse.Namespace) -> int:
@@ -626,8 +1032,50 @@ def cmd_postprocess(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_template(args: argparse.Namespace) -> int:
+    kind = args.kind
+    if kind == "ingot":
+        spec = build_ingot_spec(args.name, args.fill or "#C99D44", args.modid)
+    elif kind == "casing":
+        spec = build_casing_spec(
+            args.name,
+            args.frame or "#6E757E",
+            args.inner or "#454A52",
+            args.style or "brushed",
+            not args.no_rivets,
+            args.modid,
+        )
+    elif kind == "tech_chip":
+        spec = build_tech_chip_spec(
+            args.name,
+            args.body or "#5A9EBA",
+            args.core or "#45B6CC",
+            args.pins or "#D49B35",
+            args.modid,
+        )
+    elif kind == "gui_slot":
+        spec = build_gui_slot_spec(
+            args.name,
+            args.bg or "#9C8D75",
+            args.pentagon or "#8C7F69",
+            args.modid,
+        )
+    else:
+        raise ValueError(f"Unknown template: {kind!r}")
+
+    text = json.dumps(spec, indent=2) + "\n"
+    if args.out:
+        out_path = Path(args.out)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(text, encoding="utf-8")
+        print(f"Wrote {kind} template spec -> {out_path}")
+    else:
+        print(text)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="PureBDCraft vector-first renderer and post-processor.")
+    parser = argparse.ArgumentParser(description="PureBDCraft vector-first renderer, templates, and post-processor.")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_render = sub.add_parser("render", help="Render a single declarative PureBDCraft JSON spec.")
@@ -655,6 +1103,23 @@ def build_parser() -> argparse.ArgumentParser:
     p_pp.add_argument("--alpha-threshold", type=int, default=128, help="Alpha threshold for binarization (0-255).")
     p_pp.add_argument("--colors", type=int, default=256, help="Max palette colors for opaque PNG-8.")
     p_pp.set_defaults(func=cmd_postprocess)
+
+    p_tpl = sub.add_parser("template", help="Generate a canonical PureBDCraft declarative JSON spec.")
+    p_tpl.add_argument("kind", choices=["ingot", "casing", "tech_chip", "gui_slot"], help="Archetype template.")
+    p_tpl.add_argument("--name", required=True, help="Texture name (without .png).")
+    p_tpl.add_argument("--modid", default="example", help="Target mod namespace (default: example).")
+    p_tpl.add_argument("--out", help="Output JSON spec path (stdout if omitted).")
+    p_tpl.add_argument("--fill", help="Primary hex color (ingot).")
+    p_tpl.add_argument("--frame", help="Outer bevel frame hex color (casing).")
+    p_tpl.add_argument("--inner", help="Recessed interior hex color (casing).")
+    p_tpl.add_argument("--style", choices=["brushed", "planks", "grille", "pentagon_port"], default="brushed", help="Casing interior style.")
+    p_tpl.add_argument("--no-rivets", action="store_true", help="Disable corner rivets on casing.")
+    p_tpl.add_argument("--body", help="Chip body hex color (tech_chip).")
+    p_tpl.add_argument("--core", help="Glowing center pentagon hex color (tech_chip).")
+    p_tpl.add_argument("--pins", help="Contact pins hex color (tech_chip).")
+    p_tpl.add_argument("--bg", help="Slot background hex color (gui_slot, default #9C8D75).")
+    p_tpl.add_argument("--pentagon", help="Slot pentagon hex color (gui_slot, default #8C7F69).")
+    p_tpl.set_defaults(func=cmd_template)
 
     return parser
 

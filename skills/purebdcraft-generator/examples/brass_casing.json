@@ -1,0 +1,106 @@
+{
+  "name": "brass_casing",
+  "output": "assets/example/textures/block/brass_casing.png",
+  "category": "block",
+  "nether": false,
+  "transparency": "opaque",
+  "background": "#7A5533",
+  "parts": [
+    {
+      "id": "inner_panel",
+      "shape": "rect",
+      "x": 54,
+      "y": 54,
+      "w": 404,
+      "h": 404,
+      "fill": "#7A5533",
+      "stroke": "none",
+      "inner_glow": {
+        "enabled": true,
+        "opacity": 0.65,
+        "size": 14,
+        "color": "#000000"
+      }
+    },
+    {
+      "id": "plank_0",
+      "shape": "rect",
+      "x": 60,
+      "y": 60,
+      "w": 392,
+      "h": 98,
+      "fill": "#7A5533",
+      "stroke": "#332212",
+      "inner_shadow": {
+        "enabled": true,
+        "opacity": 0.55,
+        "angle": 135,
+        "distance": 18,
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "plank_1",
+      "shape": "rect",
+      "x": 60,
+      "y": 158,
+      "w": 392,
+      "h": 98,
+      "fill": "#704D2C",
+      "stroke": "#332212",
+      "inner_shadow": {
+        "enabled": true,
+        "opacity": 0.55,
+        "angle": 135,
+        "distance": 18,
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "plank_2",
+      "shape": "rect",
+      "x": 60,
+      "y": 256,
+      "w": 392,
+      "h": 98,
+      "fill": "#7A5533",
+      "stroke": "#332212",
+      "inner_shadow": {
+        "enabled": true,
+        "opacity": 0.55,
+        "angle": 135,
+        "distance": 18,
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "plank_3",
+      "shape": "rect",
+      "x": 60,
+      "y": 354,
+      "w": 392,
+      "h": 98,
+      "fill": "#704D2C",
+      "stroke": "#332212",
+      "inner_shadow": {
+        "enabled": true,
+        "opacity": 0.55,
+        "angle": 135,
+        "distance": 18,
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "outer_frame",
+      "shape": "bevel_frame",
+      "x": 0,
+      "y": 0,
+      "w": 512,
+      "h": 512,
+      "border": 62,
+      "fill": "#C99D44",
+      "stroke": "auto",
+      "rivets": true
+    }
+  ]
+}

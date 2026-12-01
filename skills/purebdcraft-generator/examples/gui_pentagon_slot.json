@@ -1,0 +1,112 @@
+{
+  "name": "gui_pentagon_slot",
+  "output": "assets/example/textures/gui/sprites/gui_pentagon_slot.png",
+  "category": "gui",
+  "nether": false,
+  "transparency": "opaque",
+  "background": "#7A6D59",
+  "parts": [
+    {
+      "id": "slot_plate",
+      "shape": "chamfer_rect",
+      "x": 16,
+      "y": 16,
+      "w": 480,
+      "h": 480,
+      "chamfer": 28,
+      "fill": "#9C8D75",
+      "stroke": "#7A6D59"
+    },
+    {
+      "id": "slot_pentagon",
+      "shape": "regular_polygon",
+      "cx": 256,
+      "cy": 262,
+      "radius": 116,
+      "sides": 5,
+      "rotation": -54,
+      "fill": "#8C7F69",
+      "stroke": "none"
+    },
+    {
+      "id": "corner_pin_0",
+      "shape": "regular_polygon",
+      "cx": 76,
+      "cy": 76,
+      "radius": 28,
+      "sides": 8,
+      "fill": "#837662",
+      "stroke": "none"
+    },
+    {
+      "id": "corner_pin_dot_0",
+      "shape": "regular_polygon",
+      "cx": 76,
+      "cy": 76,
+      "radius": 10,
+      "sides": 5,
+      "fill": "#BEB29F",
+      "stroke": "none"
+    },
+    {
+      "id": "corner_pin_1",
+      "shape": "regular_polygon",
+      "cx": 436,
+      "cy": 76,
+      "radius": 28,
+      "sides": 8,
+      "fill": "#837662",
+      "stroke": "none"
+    },
+    {
+      "id": "corner_pin_dot_1",
+      "shape": "regular_polygon",
+      "cx": 436,
+      "cy": 76,
+      "radius": 10,
+      "sides": 5,
+      "fill": "#BEB29F",
+      "stroke": "none"
+    },
+    {
+      "id": "corner_pin_2",
+      "shape": "regular_polygon",
+      "cx": 76,
+      "cy": 436,
+      "radius": 28,
+      "sides": 8,
+      "fill": "#837662",
+      "stroke": "none"
+    },
+    {
+      "id": "corner_pin_dot_2",
+      "shape": "regular_polygon",
+      "cx": 76,
+      "cy": 436,
+      "radius": 10,
+      "sides": 5,
+      "fill": "#BEB29F",
+      "stroke": "none"
+    },
+    {
+      "id": "corner_pin_3",
+      "shape": "regular_polygon",
+      "cx": 436,
+      "cy": 436,
+      "radius": 28,
+      "sides": 8,
+      "fill": "#837662",
+      "stroke": "none"
+    },
+    {
+      "id": "corner_pin_dot_3",
+      "shape": "regular_polygon",
+      "cx": 436,
+      "cy": 436,
+      "radius": 10,
+      "sides": 5,
+      "fill": "#BEB29F",
+      "stroke": "none"
+    }
+  ]
+}
