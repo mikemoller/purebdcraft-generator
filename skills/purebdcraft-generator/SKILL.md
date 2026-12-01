@@ -35,29 +35,33 @@ Every texture you generate or approve must satisfy these core rules:
    - Use partial transparency **only on inner parts** (glass, ice, fluids, potion interiors).
    - Export opaque items/blocks as **PNG-8 (≤256 colors, No Dither, binary transparency, no ICC profile, non-interlaced)** and inner-alpha items as **PNG-24 (RGBA, binary outer silhouette, no ICC profile)**.
 
-## Canonical Archetypes (Match Vanilla PureBDcraft)
+## Canonical Archetypes & Anti-Patterns
 
 Read [references/visual-grammar.md](references/visual-grammar.md) before authoring blocks, tech items, or GUIs:
 
 - **Ingots:** 3/4 isometric chamfered trapezoid angled bottom-left → top-right (top lit, left midtone, right dark).
-- **Tech chips / processors / circuits / disks:** 3/4 isometric chamfered slab with dark extruded 3D bottom wall, gold contact pins, and glowing tier-colored **pentagon/octagon core**.
+- **Tech chips / processors / modules / disks:** 3/4 isometric chamfered slab with dark extruded 3D bottom wall, contact pins, and glowing tier-colored **pentagon/octagon core** — **never** stamp 20+ identical flat gray 2D stickers with cramped miniature icons.
 - **Tools / weapons:** Diagonal bottom-left (pommel) → top-right (tip) with faceted pommel, riveted grip, collar, and beveled blade.
 - **Potions:** Hollow outlined octagonal glass + cork (`potion.png`) over white tintable `potion_overlay.png`.
 - **Natural stone & ores:** Voronoi interlocking angular flagstones (`tile_wrap: true`) with embedded faceted **pentagon** ore crystals and recessed bottom-right pocket shadows. Break terrain tiling with weighted `blockstates` variants (`pbdc_pack.py blockstate-variants`).
 - **Metal blocks & tech casings:** 4-piece **45°-mitered beveled frame** (`bevel_frame`: top/left lit, bottom/right shadowed), corner rivets/bolts, and recessed panel (diagonal brushed sheen, planks, grille, or **pentagonal** axle socket).
-- **GUIs:** Author at **`4×` scale** (`1024×1024` container sheets, `72×72` slot sprites) even for `32x`/`64x` packs. Keep player inventory in PureBDCraft's warm **wood frame + parchment tan (`#9C8D75`) + centered darker pentagon slots (`#8C7F69`)**; style upper tech panels in brushed steel-gray (`#8B9096`) with chamfered frames and `nine_slice` wide-endcap buttons (`left: 10, right: 10`).
+- **Strict Block vs Item Framing (Anti-Pattern Guard):** **Never** reuse a floating item-card badge or bright white outer rim on a full-cube `textures/block/` texture — full blocks must bleed edge-to-edge with dark/midtone mitered borders or seamless `tile_wrap` materials so adjacent blocks have zero glaring white seams.
+- **3D Model Sub-Region UV Check (Anti-Pattern Guard):** Always check `subregion_uv_blocks` from `pbdc_pack.py inspect-jar`! Textures sampled by custom Blockbench/pipe/cable UVs (e.g. `uv: [0,0,1,6]`) MUST stay seamless full-surface material textures (stone/bricks/metal), **never** empty flat gray canvases with edge-only stripes or isolated UV boxes.
+- **Never Lazy-Tint Vanilla GUIs (Anti-Pattern Guard):** Do **not** sepia-tint a vanilla gray GUI PNG, keep vanilla 1px white/black square slot gridlines, or blindly stamp pentagons onto gray boxes (which hits non-slot tab widgets). Author true **`4×` (`1024×1024`)** PureBDCraft comic GUIs with distinct upper machine panels (brushed steel `#8B9096` or themed) + warm **wood-framed (`#805E36`/`#493820` + X-pinned corners) parchment tan (`#9C8D75`) player inventory** with clean centered pentagon slots (`#8C7F69`) on verified slot rects only.
+- **32x / 64x Readability Budget:** At `32x`, a 1px outline around tiny sub-parts eats the entire shape into a muddy blob. Limit `32x` items to **2–4 bold, large readable silhouettes**, drop strokes on micro-details (`< 6 px` / `<= 16 px²`), and use color/value contrast instead of nested borders.
 
 Full rules & layer math: [references/style-guide.md](references/style-guide.md) | Palettes & GUI tokens: [references/palette-and-materials.md](references/palette-and-materials.md) | Pack formats & CTM: [references/pack-structure.md](references/pack-structure.md).
 
 ## Workflow
 
-### 1. Inspect Target Assets & Pack Scope
+### 1. Inspect Target Assets, 3D Model UVs & Pack Scope
 
 - Determine target Minecraft version(s) → check [references/pack-structure.md](references/pack-structure.md) (for MC `1.21.0–1.21.11`, use `--mc-range 1.21-1.21.11` to emit universal `pack_format` + `supported_formats` + `min_format`/`max_format`).
-- If patching a mod `.jar`, extract its exact asset manifest first:
+- If patching a mod `.jar`, extract its exact asset & **3D model UV** manifest first:
   ```bash
   python scripts/pbdc_pack.py inspect-jar path/to/mod.jar --out manifest.json
   ```
+  Read `subregion_uv_blocks` in `manifest.json` and view the original mod textures before designing a single asset so you preserve every item's visual identity (never silently turn a crafting table into a barrel or a pipe frame into a padlock).
 
 ### 2. Generate Textures (Vector-First 512x + Archetype Templates)
 
@@ -102,12 +106,20 @@ Never finish without running **both** automated compliance auditing and visual i
    # Optional: verify coverage against the source mod .jar
    python scripts/pbdc_audit.py ./my-patch --resolution 128 --against-jar path/to/mod.jar
    ```
-2. **Visual inspection:**
+2. **Mandatory Side-by-Side Visual Inspection:**
    ```bash
    python scripts/pbdc_pack.py sheet ./my-patch --out contact_sheet.png
+   # When patching an existing mod, ALWAYS generate Original vs New side-by-side sheets:
+   python scripts/pbdc_pack.py compare path/to/mod.jar ./my-patch --out compare_items.png
+   python scripts/pbdc_pack.py compare path/to/mod.jar ./my-patch --category gui --cell-size 256 --cols 2 --out compare_guis.png
    python scripts/pbdc_pack.py tile-check ./my-patch/assets/mymod/textures/block/slate_stone.png --out tile_check.png
    ```
-   Open `contact_sheet.png` (and `tile_check.png` for blocks) and verify silhouettes, light direction (`135°`), color cohesion, pentagon motifs, and seamless tiling.
+   Open `compare_items.png`, `compare_guis.png`, and `tile_check.png` and verify:
+   - Every item preserves the original mod's recognizable silhouette & semantic identity.
+   - Zero floating item-card frames or bright white outer rims on full-cube blocks.
+   - Sub-region UV textures (`pipe`, `legs`, `cables`) are rich seamless materials, not blank gray canvases.
+   - GUIs use crisp `1024×1024` PureBDCraft wood/steel frames + clean pentagon slots (no vanilla square gridlines, no sepia-tinted vanilla PNGs, no pentagons stamped on non-slot widgets).
+   - Palette vibrancy sits near Vanilla PureBDCraft (`mean S ≈ 0.38–0.50`, not dreary `< 0.30` gray or neon `> 0.85`).
 
 ### 5. Respect BDcraft Terms of Use
 
@@ -116,10 +128,10 @@ Before distributing any pack or mod patch, check [references/licensing-and-terms
 ## Pre-Delivery Checklist
 
 - [ ] Non-Nether geometry uses clean polygons (`≤ 8` sides; pentagons favored); curves used only on Nether assets.
-- [ ] Every major component has its own darker-than-primary outline (`4 px` @ 512x, `2 px` @ 256x, `1 px` @ ≤128x) and independent 3-tone shading.
-- [ ] Zero gradients; light strictly from top-left (`135°`); mitered casing frames lit top/left, shadowed bottom/right.
-- [ ] Controlled saturation (target median `S ≈ 0.40–0.45`; no neon slabs); items `≤ 256` unique RGB colors.
+- [ ] Every major component has its own darker-than-primary outline (`4 px` @ 512x, `2 px` @ 256x, `1 px` @ ≤128x) and independent 3-tone shading; micro-details at `32x` omit crushing strokes.
+- [ ] Zero gradients; light strictly from top-left (`135°`); full blocks bleed edge-to-edge (no floating item cards or bright white outer rims); `subregion_uv` textures stay seamless full-surface materials.
+- [ ] Controlled vibrant saturation (pack mean `S ≈ 0.35–0.55`, neither dreary gray `< 0.30` nor neon `> 0.85`); items `≤ 256` unique RGB colors.
 - [ ] Zero semi-transparent outer edge pixels; opaque items exported as PNG-8 (no dither, no ICC, non-interlaced), inner-alpha items as PNG-24.
-- [ ] Container GUIs scaled `4×` (`1024×1024`) with warm wood + tan pentagon player inventory slots and exact UV alignment.
+- [ ] Container GUIs authored at `4×` (`1024×1024`) with PureBDCraft wood/steel framing + clean pentagon slots on verified slot rects (no vanilla square gridlines, never sepia-tinted vanilla PNGs).
 - [ ] `pack.mcmeta` (plus any `.png.mcmeta` animations, `nine_slice`, `ctm`, `overlays`, and `blockstates`) validated.
-- [ ] `pbdc_audit.py` passes cleanly and `contact_sheet.png` / `tile_check.png` visually reviewed.
+- [ ] `pbdc_audit.py` passes cleanly and `compare_items.png`, `compare_guis.png`, and `tile_check.png` visually reviewed.

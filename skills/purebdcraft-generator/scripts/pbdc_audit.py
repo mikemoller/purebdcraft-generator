@@ -25,6 +25,7 @@ import colorsys
 import json
 import sys
 import zipfile
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -188,6 +189,49 @@ def audit_png(
                 )
             )
 
+        # Block-specific structural defects caught in real-world pack reviews:
+        if is_block and len(opaque_rgb) >= (w * h * 0.90):
+            top_color, top_count = Counter(opaque_rgb).most_common(1)[0]
+            dom_ratio = top_count / len(opaque_rgb)
+            if dom_ratio > 0.72:
+                findings.append(
+                    Finding(
+                        "WARN",
+                        rel_label,
+                        "block-blank-dominant",
+                        f"{dom_ratio * 100:.1f}% of block face is a single flat color #{top_color[0]:02X}{top_color[1]:02X}{top_color[2]:02X}. "
+                        f"Full blocks and sub-region UV materials (pipes/legs/stones) must carry cohesive PureBDCraft surface geometry, not empty flat fills.",
+                    )
+                )
+
+            # Check for glaring bright white/near-white outer rim on full-cube blocks
+            px = rgba.load()
+            top_edge = [colorsys.rgb_to_hsv(px[x, 0][0] / 255.0, px[x, 0][1] / 255.0, px[x, 0][2] / 255.0) for x in range(w)]
+            left_edge = [colorsys.rgb_to_hsv(px[0, y][0] / 255.0, px[0, y][1] / 255.0, px[0, y][2] / 255.0) for y in range(h)]
+            bright_top = sum(1 for _, s, v in top_edge if v > 0.84 and s < 0.14) / max(1, w)
+            bright_left = sum(1 for _, s, v in left_edge if v > 0.84 and s < 0.14) / max(1, h)
+            if (bright_top > 0.65 or bright_left > 0.65) and avg_v < 0.68:
+                findings.append(
+                    Finding(
+                        "WARN",
+                        rel_label,
+                        "block-bright-outer-rim",
+                        f"Bright near-white outer rim detected on block border (top={bright_top*100:.0f}%, left={bright_left*100:.0f}% vs interior mean V={avg_v:.2f}). "
+                        f"Causes glaring white seams between adjacent blocks; never wrap full-cube blocks in floating item-card frames.",
+                    )
+                )
+
+        # Container GUI resolution check (PureBDCraft standard is 4x = 1024x1024 even in 32x/64x packs)
+        if is_gui and "/sprites/" not in rel_label and w == h and 256 <= w < 1024:
+            findings.append(
+                Finding(
+                    "WARN",
+                    rel_label,
+                    "gui-resolution-low",
+                    f"Container GUI is {w}x{h} (<1024x1024). Official PureBDCraft authors container GUIs at 4x (1024x1024) even in 32x/64x packs so comic frames and pentagon slots stay sharp.",
+                )
+            )
+
     return findings, metrics
 
 
@@ -330,11 +374,22 @@ def main() -> int:
         print(f"Target not found: {target}", file=sys.stderr)
         return 2
 
+    mean_s = round(sum(sat_values) / len(sat_values), 3) if sat_values else None
+    mean_v = round(sum(val_values) / len(val_values), 3) if val_values else None
+    if len(sat_values) >= 5 and mean_s is not None and mean_s < 0.30:
+        findings.append(
+            Finding(
+                "WARN",
+                str(target.name),
+                "pack-undersaturated",
+                f"Pack-wide mean HSV saturation is {mean_s:.2f} (<0.30; Vanilla PureBDcraft averages S~0.42). "
+                f"Textures look washed-out/flat gray; enrich base fills and use darker-than-primary colored outlines instead of uniform charcoal.",
+            )
+        )
+
     errors = [f for f in findings if f.severity == "ERROR"]
     warns = [f for f in findings if f.severity == "WARN"]
     infos = [f for f in findings if f.severity == "INFO"]
-    mean_s = round(sum(sat_values) / len(sat_values), 3) if sat_values else None
-    mean_v = round(sum(val_values) / len(val_values), 3) if val_values else None
 
     if args.json:
         print(

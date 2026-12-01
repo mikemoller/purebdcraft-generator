@@ -130,6 +130,73 @@ def classify_texture_path(rel_path: str) -> str:
     return "other"
 
 
+def extract_model_uv_usage(zf: zipfile.ZipFile) -> dict[str, dict[str, Any]]:
+    """
+    Parse assets/*/models/**/*.json inside a mod .jar to map each texture path to:
+      - models referencing it
+      - whether it is sampled via sub-region UVs (e.g. Blockbench pipes/legs/cables)
+      - exact UV rectangles [u1, v1, u2, v2] in 0..16 model space
+    """
+    usage: dict[str, dict[str, Any]] = {}
+    for name in zf.namelist():
+        if not (name.startswith("assets/") and "/models/" in name and name.endswith(".json")):
+            continue
+        try:
+            data = json.loads(zf.read(name).decode("utf-8", errors="replace"))
+        except Exception:
+            continue
+        textures_map = data.get("textures")
+        if not isinstance(textures_map, dict):
+            continue
+
+        # Resolve texture variable references like "#0" -> "modid:block/pipe"
+        def resolve_ref(ref: str) -> str | None:
+            seen: set[str] = set()
+            cur = ref
+            while isinstance(cur, str) and cur.startswith("#"):
+                key = cur[1:]
+                if key in seen or key not in textures_map:
+                    return None
+                seen.add(key)
+                cur = textures_map[key]
+            if not isinstance(cur, str):
+                return None
+            if ":" in cur:
+                ns, rel = cur.split(":", 1)
+            else:
+                ns, rel = "minecraft", cur
+            return f"assets/{ns}/textures/{rel}.png"
+
+        # Register all directly referenced textures
+        for var_name, raw_val in textures_map.items():
+            if var_name == "particle":
+                continue
+            tex_path = resolve_ref(raw_val)
+            if tex_path:
+                entry = usage.setdefault(tex_path, {"models": set(), "uv_boxes": set(), "has_elements": False})
+                entry["models"].add(name)
+
+        elements = data.get("elements")
+        if isinstance(elements, list) and elements:
+            for elem in elements:
+                faces = elem.get("faces")
+                if not isinstance(faces, dict):
+                    continue
+                for face in faces.values():
+                    if not isinstance(face, dict):
+                        continue
+                    tex_path = resolve_ref(face.get("texture", ""))
+                    if not tex_path:
+                        continue
+                    entry = usage.setdefault(tex_path, {"models": set(), "uv_boxes": set(), "has_elements": False})
+                    entry["models"].add(name)
+                    entry["has_elements"] = True
+                    uv = face.get("uv")
+                    if isinstance(uv, list) and len(uv) == 4:
+                        entry["uv_boxes"].add(tuple(round(float(x), 2) for x in uv))
+    return usage
+
+
 def cmd_inspect_jar(args: argparse.Namespace) -> int:
     jar_path = Path(args.jar)
     if not jar_path.is_file():
@@ -139,6 +206,7 @@ def cmd_inspect_jar(args: argparse.Namespace) -> int:
     entries: list[dict[str, Any]] = []
     with zipfile.ZipFile(jar_path, "r") as zf:
         names = set(zf.namelist())
+        uv_usage = extract_model_uv_usage(zf)
         for name in sorted(names):
             if not (name.startswith("assets/") and "/textures/" in name and name.endswith(".png")):
                 continue
@@ -147,32 +215,57 @@ def cmd_inspect_jar(args: argparse.Namespace) -> int:
                 w, h = im.size
                 mode = im.mode
             has_mcmeta = (name + ".mcmeta") in names
-            is_strip = has_mcmeta or (h > w and w > 0 and h % w == 0 and classify_texture_path(name) in ("item", "block"))
+            cat = classify_texture_path(name)
+            is_strip = has_mcmeta or (h > w and w > 0 and h % w == 0 and cat in ("item", "block"))
             frames = (h // w) if (is_strip and w > 0 and h % w == 0) else 1
             parts = name.split("/")
             modid = parts[1] if len(parts) > 1 else "unknown"
-            entries.append(
-                {
-                    "path": name,
-                    "modid": modid,
-                    "category": classify_texture_path(name),
-                    "width": w,
-                    "height": h,
-                    "mode": mode,
-                    "animated": is_strip,
-                    "frames": frames,
-                    "has_mcmeta": has_mcmeta,
-                }
-            )
+
+            u = uv_usage.get(name)
+            uv_boxes = sorted(list(b) for b in u["uv_boxes"]) if u else []
+            non_full_uvs = [b for b in uv_boxes if not (min(b[0], b[2]) <= 0.1 and min(b[1], b[3]) <= 0.1 and max(b[0], b[2]) >= 15.9 and max(b[1], b[3]) >= 15.9)]
+            if cat == "block" and non_full_uvs:
+                uv_mode = "subregion_uv"
+            elif cat == "block":
+                uv_mode = "full_cube"
+            elif cat == "gui":
+                uv_mode = "gui_sheet"
+            else:
+                uv_mode = "sprite"
+
+            entry_obj: dict[str, Any] = {
+                "path": name,
+                "modid": modid,
+                "category": cat,
+                "uv_mode": uv_mode,
+                "width": w,
+                "height": h,
+                "mode": mode,
+                "animated": is_strip,
+                "frames": frames,
+                "has_mcmeta": has_mcmeta,
+            }
+            if non_full_uvs:
+                entry_obj["subregion_uv_boxes"] = non_full_uvs[:12]
+                entry_obj["models"] = sorted(u["models"])[:6]
+                entry_obj["warning"] = (
+                    "Sampled by custom 3D model sub-region UVs; author as a seamless full-surface material "
+                    "(stone/metal/bricks), NEVER an edge-only border or floating icon."
+                )
+            entries.append(entry_obj)
 
     summary: dict[str, int] = {}
+    subregion_paths: list[str] = []
     for e in entries:
         summary[e["category"]] = summary.get(e["category"], 0) + 1
+        if e["uv_mode"] == "subregion_uv":
+            subregion_paths.append(e["path"])
 
     payload = {
         "source_jar": jar_path.name,
         "total_textures": len(entries),
         "by_category": summary,
+        "subregion_uv_blocks": subregion_paths,
         "textures": entries,
     }
 
@@ -182,6 +275,10 @@ def cmd_inspect_jar(args: argparse.Namespace) -> int:
         out_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
         print(f"Wrote manifest ({len(entries)} textures) to {out_path}")
         print("Category breakdown:", ", ".join(f"{k}={v}" for k, v in sorted(summary.items())))
+        if subregion_paths:
+            print(f"WARNING: {len(subregion_paths)} block texture(s) use sub-region 3D model UVs (keep seamless full-surface material!):")
+            for sp in subregion_paths:
+                print(f"  - {sp}")
     else:
         print(json.dumps(payload, indent=2))
     return 0
@@ -364,6 +461,84 @@ def cmd_tile_check(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_compare(args: argparse.Namespace) -> int:
+    """Render side-by-side Original vs New comparison contact sheets (items/blocks & GUIs)."""
+    orig_src = Path(args.original)
+    pack_dir = Path(args.pack_dir)
+    if not orig_src.exists():
+        print(f"Original source not found: {orig_src}", file=sys.stderr)
+        return 1
+    if not pack_dir.is_dir():
+        print(f"Pack directory not found: {pack_dir}", file=sys.stderr)
+        return 1
+
+    def load_orig(rel_posix: str) -> Image.Image | None:
+        if orig_src.is_file():
+            with zipfile.ZipFile(orig_src, "r") as zf:
+                if rel_posix in zf.namelist():
+                    return Image.open(io.BytesIO(zf.read(rel_posix))).convert("RGBA")
+            return None
+        cand = orig_src / rel_posix
+        if cand.is_file():
+            return Image.open(cand).convert("RGBA")
+        return None
+
+    pairs: list[tuple[str, Image.Image, Image.Image]] = []
+    for p in sorted(pack_dir.rglob("*.png")):
+        rel = p.relative_to(pack_dir).as_posix()
+        if not rel.startswith("assets/") or "/textures/" not in rel:
+            continue
+        cat = classify_texture_path(rel)
+        if args.category and cat != args.category:
+            continue
+        if not args.category and cat == "gui":
+            continue
+        orig_im = load_orig(rel)
+        if orig_im is None:
+            continue
+        new_im = Image.open(p).convert("RGBA")
+        if orig_im.height > orig_im.width and orig_im.height % orig_im.width == 0 and cat in ("item", "block"):
+            orig_im = orig_im.crop((0, 0, orig_im.width, orig_im.width))
+        if new_im.height > new_im.width and new_im.height % new_im.width == 0 and cat in ("item", "block"):
+            new_im = new_im.crop((0, 0, new_im.width, new_im.width))
+        pairs.append((p.stem, orig_im, new_im))
+
+    if not pairs:
+        print("No matching original/new texture pairs found.", file=sys.stderr)
+        return 1
+
+    cell = args.cell_size
+    gap = 6
+    pair_w = cell * 2 + gap
+    pad = 14
+    label_h = 20
+    cols = min(args.cols, len(pairs))
+    rows = math.ceil(len(pairs) / cols)
+    sheet = Image.new("RGBA", (pad + cols * (pair_w + pad), pad + rows * (cell + label_h + pad)), (28, 32, 38, 255))
+    draw = ImageDraw.Draw(sheet)
+
+    for idx, (label, orig_im, new_im) in enumerate(pairs):
+        c, r = idx % cols, idx // cols
+        x = pad + c * (pair_w + pad)
+        y = pad + r * (cell + label_h + pad)
+        for slot_i, im in enumerate((orig_im, new_im)):
+            sx = x + slot_i * (cell + gap)
+            bg = make_checkerboard(cell, cell, tile=max(4, cell // 16))
+            scale = min(cell / im.width, cell / im.height)
+            nw, nh = max(1, int(round(im.width * scale))), max(1, int(round(im.height * scale)))
+            resized = im.resize((nw, nh), Image.Resampling.NEAREST)
+            bg.alpha_composite(resized, ((cell - nw) // 2, (cell - nh) // 2))
+            sheet.alpha_composite(bg, (sx, y))
+            draw.rectangle([sx - 1, y - 1, sx + cell, y + cell], outline=(90, 96, 108, 255))
+        draw.text((x, y + cell + 3), label[:30], fill=(230, 234, 240, 255))
+
+    out_path = Path(args.out)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(out_path, format="PNG")
+    print(f"Generated side-by-side comparison ({len(pairs)} pairs, orig left / new right) -> {out_path}")
+    return 0
+
+
 def cmd_zip(args: argparse.Namespace) -> int:
     pack_dir = Path(args.pack_dir)
     if not (pack_dir / "pack.mcmeta").is_file():
@@ -432,6 +607,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_tile.add_argument("texture", help="Block texture PNG path.")
     p_tile.add_argument("--out", required=True, help="Output 3x3 preview PNG path.")
     p_tile.set_defaults(func=cmd_tile_check)
+
+    p_cmp = sub.add_parser("compare", help="Render side-by-side Original vs New comparison sheet against a mod .jar or directory.")
+    p_cmp.add_argument("original", help="Path to source mod .jar or extracted original assets directory.")
+    p_cmp.add_argument("pack_dir", help="Path to generated resource pack root.")
+    p_cmp.add_argument("--out", required=True, help="Output comparison PNG path.")
+    p_cmp.add_argument("--category", choices=["item", "block", "gui", "entity"], help="Filter to one category (default: items + blocks).")
+    p_cmp.add_argument("--cell-size", type=int, default=96, help="Size of each half-tile in px.")
+    p_cmp.add_argument("--cols", type=int, default=4, help="Comparison pairs per row.")
+    p_cmp.set_defaults(func=cmd_compare)
 
     p_zip = sub.add_parser("zip", help="Package a Minecraft-ready .zip resource pack.")
     p_zip.add_argument("pack_dir", help="Pack root directory containing pack.mcmeta.")

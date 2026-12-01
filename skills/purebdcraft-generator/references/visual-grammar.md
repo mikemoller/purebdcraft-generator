@@ -142,3 +142,19 @@ Even in high-tech mods (Refined Storage, Create, Actually Additions), the **bott
 Official PureBDcraft and modern mod patches never rely solely on a single static tile for large surfaces:
 1. **Weighted Random `blockstates` (Vanilla):** Natural blocks (`stone`, `cobblestone`, `dirt`, `grass_block`, `oak_planks`) define 3–11 variant models under `models/block/_bdc/` with weighted probabilities and `y: 0/90/180/270` rotations, plus rare `multipart` surface detail overlays (e.g., clover/pebbles at `weight: 1–2` vs `blank: 160`).
 2. **CTM `.png.mcmeta` (Modded Multiblocks):** Tech mods like Mekanism pair multiblock casings (`boiler_casing`, `induction_casing`, `reactor_frame`, `sps_casing`) with `"ctm"` `.png.mcmeta` definitions and `textures/ctm/` connected-border atlases so multi-block frames merge cleanly into a single comic outline.
+
+---
+
+## 6. Common Failure Modes & Anti-Patterns to Reject
+
+Caught directly in real-world agent mod-patch reviews:
+
+| Anti-Pattern | What Goes Wrong In-Game | Required Fix |
+| --- | --- | --- |
+| **Blind sub-region UV painting** | Blockbench pipe/cable/leg models sample tiny strips (e.g. `uv: [0,0,1,6]`); painting edge-only bevels or blank gray around UV islands turns pipes into broken flat stripes | Run `pbdc_pack.py inspect-jar` first; keep `subregion_uv` textures as seamless full-surface materials (stone/metal/bricks) |
+| **Floating item cards on full blocks** | Reusing a rounded/chamfered item badge with bright white outer borders on `textures/block/*.png` causes glaring white cube seams in-world | Full blocks must bleed edge-to-edge with dark/midtone mitered `bevel_frame` borders or seamless `tile_wrap` materials |
+| **Lazy sepia-tinted vanilla GUIs** | Tinting a 2× vanilla gray GUI brown leaves harsh vanilla 1px square slot gridlines, monochrome flatness, and accidentally stamps pentagons onto non-slot tab widgets | Author fresh `4×` (`1024×1024`) PureBDCraft panels: distinct brushed-steel/themed upper machine zone + warm wood-framed parchment (`#9C8D75`) player inventory with pentagons (`#8C7F69`) on verified slot rects only |
+| **32x micro-outline crowding** | Wrapping 6+ tiny sub-shapes in 1px strokes inside `32×32` consumes 60%+ of pixels and turns icons into muddy dark clumps | Simplify `32x` icons to 2–4 bold shapes, omit strokes on `< 6 px` micro-details, and rely on value/color contrast |
+| **Dreary flat-gray module monotony** | Repeating one unshaded flat-gray 2D box across 20+ upgrade items with uniform charcoal outlines drops pack saturation below `S < 0.30` | Use 3/4 isometric depth (`template tech_chip`), 3-tone Overlay shading, darker-than-primary colored outlines, and pack mean `S ≈ 0.38–0.50` |
+| **Semantic icon drift** | Replacing recognizable mod metaphors (e.g., crafting table → barrel, pipe frame → padlock) confuses players | Always run `pbdc_pack.py compare <mod.jar> <pack>` and inspect every Original vs New pair before shipping |
+

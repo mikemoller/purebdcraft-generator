@@ -492,12 +492,15 @@ def render_spec(
                 sw = max(1, int(round(base_stroke_w * stroke_scale))) if stroke_scale > 0 else 0
 
             if sw > 0:
-                stroke_mask = compute_center_stroke_mask(part_mask, sw, tile_wrap=tile_wrap)
-                stroke_layer = Image.merge(
-                    "RGBA",
-                    (*Image.new("RGB", (size, size), stroke_rgb).split(), stroke_mask),
-                )
-                canvas = Image.alpha_composite(canvas, stroke_layer)
+                # At low resolutions (32x/64x), avoid crushing micro-details (<=16 px^2) solid with a 1px outline
+                part_area = part_mask.histogram()[255]
+                if part_area > 16 or part.get("force_stroke", False):
+                    stroke_mask = compute_center_stroke_mask(part_mask, sw, tile_wrap=tile_wrap)
+                    stroke_layer = Image.merge(
+                        "RGBA",
+                        (*Image.new("RGB", (size, size), stroke_rgb).split(), stroke_mask),
+                    )
+                    canvas = Image.alpha_composite(canvas, stroke_layer)
 
     if strict and warnings:
         raise ValueError("Strict style check failed:\n  - " + "\n  - ".join(warnings))
