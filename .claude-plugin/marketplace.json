@@ -1,0 +1,21 @@
+{
+  "name": "purebdcraft-generator",
+  "owner": {
+    "name": "Mike Møller Madsen"
+  },
+  "metadata": {
+    "description": "Reusable agent skill for generating, validating, and packaging PureBDCraft-style Minecraft resource packs and mod support patches based on BDcraft-Patches/Guides",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "purebdcraft-generator",
+      "description": "PureBDCraft resource pack and mod patch generator with official BDcraft style rules, vector-first 512x renderer, multi-resolution packager, and automated compliance auditor",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/purebdcraft-generator"
+      ]
+    }
+  ]
+}

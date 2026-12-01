@@ -1,0 +1,78 @@
+{
+  "name": "ruby_gem",
+  "output": "assets/example/textures/item/ruby_gem.png",
+  "category": "item",
+  "nether": false,
+  "transparency": "opaque",
+  "parts": [
+    {
+      "id": "gem_body",
+      "shape": "polygon",
+      "points": [
+        [248, 68],
+        [434, 178],
+        [376, 404],
+        [146, 434],
+        [76, 224]
+      ],
+      "fill": "#C93035",
+      "stroke": "#591015",
+      "inner_glow": {
+        "enabled": true,
+        "opacity": 0.80,
+        "size": 16,
+        "color": "#000000"
+      },
+      "inner_shadow": {
+        "enabled": true,
+        "opacity": 0.80,
+        "angle": 135,
+        "distance": 115,
+        "color": "#FFFFFF"
+      },
+      "facets": [
+        {
+          "points": [[248, 68], [326, 212], [198, 268], [76, 224]],
+          "color": "#FFFFFF",
+          "mode": "overlay",
+          "opacity": 0.30
+        },
+        {
+          "points": [[434, 178], [376, 404], [146, 434], [270, 290]],
+          "color": "#000000",
+          "mode": "overlay",
+          "opacity": 0.30
+        }
+      ]
+    },
+    {
+      "id": "center_table_facet",
+      "shape": "polygon",
+      "points": [
+        [244, 148],
+        [350, 212],
+        [316, 336],
+        [188, 352],
+        [148, 232]
+      ],
+      "fill": "#D43D40",
+      "stroke": "#6E181D",
+      "stroke_scale": 0.75,
+      "inner_shadow": {
+        "enabled": true,
+        "opacity": 0.70,
+        "angle": 135,
+        "distance": 46,
+        "color": "#FFFFFF"
+      },
+      "facets": [
+        {
+          "points": [[244, 148], [282, 226], [148, 232]],
+          "color": "#FFFFFF",
+          "mode": "overlay",
+          "opacity": 0.30
+        }
+      ]
+    }
+  ]
+}

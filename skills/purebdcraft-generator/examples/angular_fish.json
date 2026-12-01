@@ -1,0 +1,207 @@
+{
+  "name": "angular_fish",
+  "output": "assets/example/textures/item/angular_fish.png",
+  "category": "item",
+  "nether": false,
+  "transparency": "opaque",
+  "parts": [
+    {
+      "id": "dorsal_fin",
+      "shape": "polygon",
+      "points": [
+        [242, 142],
+        [318, 96],
+        [366, 158],
+        [314, 198]
+      ],
+      "fill": "#7A8998",
+      "stroke": "#333D47",
+      "inner_shadow": {
+        "enabled": true,
+        "opacity": 0.75,
+        "angle": 135,
+        "distance": 32,
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "tail_fin",
+      "shape": "polygon",
+      "points": [
+        [366, 300],
+        [456, 326],
+        [436, 408],
+        [362, 444],
+        [330, 356]
+      ],
+      "fill": "#7A8998",
+      "stroke": "#333D47",
+      "inner_glow": {
+        "enabled": true,
+        "opacity": 0.70,
+        "size": 10,
+        "color": "#000000"
+      },
+      "inner_shadow": {
+        "enabled": true,
+        "opacity": 0.75,
+        "angle": 135,
+        "distance": 42,
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "ventral_fin_1",
+      "shape": "polygon",
+      "points": [
+        [152, 314],
+        [214, 328],
+        [194, 386],
+        [136, 366]
+      ],
+      "fill": "#7A8998",
+      "stroke": "#333D47",
+      "inner_shadow": {
+        "enabled": true,
+        "opacity": 0.70,
+        "angle": 135,
+        "distance": 26,
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "ventral_fin_2",
+      "shape": "polygon",
+      "points": [
+        [236, 344],
+        [296, 352],
+        [282, 408],
+        [226, 392]
+      ],
+      "fill": "#7A8998",
+      "stroke": "#333D47",
+      "inner_shadow": {
+        "enabled": true,
+        "opacity": 0.70,
+        "angle": 135,
+        "distance": 24,
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "fish_body",
+      "shape": "polygon",
+      "points": [
+        [86, 174],
+        [192, 126],
+        [324, 168],
+        [394, 296],
+        [356, 362],
+        [214, 352],
+        [112, 292]
+      ],
+      "fill": "#5EA38C",
+      "stroke": "#244D41",
+      "inner_glow": {
+        "enabled": true,
+        "opacity": 0.75,
+        "size": 14,
+        "color": "#000000"
+      },
+      "inner_shadow": {
+        "enabled": true,
+        "opacity": 0.80,
+        "angle": 135,
+        "distance": 86,
+        "color": "#FFFFFF"
+      },
+      "facets": [
+        {
+          "points": [[112, 292], [214, 352], [356, 362], [394, 296], [234, 276]],
+          "color": "#000000",
+          "mode": "overlay",
+          "opacity": 0.28
+        }
+      ]
+    },
+    {
+      "id": "pectoral_fin",
+      "shape": "polygon",
+      "points": [
+        [208, 242],
+        [274, 248],
+        [258, 304],
+        [196, 286]
+      ],
+      "fill": "#73B59E",
+      "stroke": "#244D41",
+      "inner_shadow": {
+        "enabled": true,
+        "opacity": 0.75,
+        "angle": 135,
+        "distance": 24,
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "lips",
+      "shape": "polygon",
+      "points": [
+        [62, 184],
+        [110, 168],
+        [118, 224],
+        [76, 236],
+        [56, 212]
+      ],
+      "fill": "#739E8F",
+      "stroke": "#28483E",
+      "inner_shadow": {
+        "enabled": true,
+        "opacity": 0.75,
+        "angle": 135,
+        "distance": 24,
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "eye_sclera",
+      "shape": "regular_polygon",
+      "cx": 152,
+      "cy": 196,
+      "radius": 34,
+      "sides": 7,
+      "rotation": -80,
+      "fill": "#E4E6D8",
+      "stroke": "#2E3A36",
+      "inner_shadow": {
+        "enabled": true,
+        "opacity": 0.60,
+        "angle": 135,
+        "distance": 18,
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "eye_pupil",
+      "shape": "regular_polygon",
+      "cx": 146,
+      "cy": 198,
+      "radius": 15,
+      "sides": 5,
+      "fill": "#22262A",
+      "stroke": "#111316"
+    },
+    {
+      "id": "eye_catchlight",
+      "shape": "polygon",
+      "points": [
+        [136, 184],
+        [146, 184],
+        [144, 194],
+        [134, 192]
+      ],
+      "fill": "#F2F4F2",
+      "stroke": "none"
+    }
+  ]
+}

@@ -1,0 +1,231 @@
+{
+  "name": "crystal_pickaxe",
+  "output": "assets/example/textures/item/crystal_pickaxe.png",
+  "category": "item",
+  "nether": false,
+  "transparency": "opaque",
+  "parts": [
+    {
+      "id": "wood_shaft",
+      "shape": "polygon",
+      "points": [
+        [82, 396],
+        [342, 136],
+        [376, 170],
+        [116, 430]
+      ],
+      "fill": "#9B6A41",
+      "stroke": "#462C17",
+      "inner_glow": {
+        "enabled": true,
+        "opacity": 0.65,
+        "size": 8,
+        "color": "#000000"
+      },
+      "inner_shadow": {
+        "enabled": true,
+        "opacity": 0.70,
+        "angle": 135,
+        "distance": 24,
+        "color": "#FFFFFF"
+      },
+      "facets": [
+        {
+          "points": [[100, 414], [360, 154], [376, 170], [116, 430]],
+          "color": "#000000",
+          "mode": "overlay",
+          "opacity": 0.30
+        }
+      ]
+    },
+    {
+      "id": "grip_wrap",
+      "shape": "polygon",
+      "points": [
+        [124, 354],
+        [208, 270],
+        [242, 304],
+        [158, 388]
+      ],
+      "fill": "#5C6470",
+      "stroke": "#242930",
+      "inner_shadow": {
+        "enabled": true,
+        "opacity": 0.75,
+        "angle": 135,
+        "distance": 22,
+        "color": "#FFFFFF"
+      },
+      "facets": [
+        {
+          "points": [[144, 374], [228, 290], [242, 304], [158, 388]],
+          "color": "#000000",
+          "mode": "overlay",
+          "opacity": 0.30
+        }
+      ]
+    },
+    {
+      "id": "grip_rivet_1",
+      "shape": "regular_polygon",
+      "cx": 168,
+      "cy": 344,
+      "radius": 10,
+      "sides": 5,
+      "fill": "#C9D2DC",
+      "stroke": "#39414A"
+    },
+    {
+      "id": "grip_rivet_2",
+      "shape": "regular_polygon",
+      "cx": 200,
+      "cy": 312,
+      "radius": 10,
+      "sides": 5,
+      "fill": "#C9D2DC",
+      "stroke": "#39414A"
+    },
+    {
+      "id": "pommel",
+      "shape": "polygon",
+      "points": [
+        [52, 412],
+        [92, 374],
+        [138, 420],
+        [100, 460],
+        [54, 456]
+      ],
+      "fill": "#A8B0B8",
+      "stroke": "#3D444C",
+      "inner_glow": {
+        "enabled": true,
+        "opacity": 0.75,
+        "size": 8,
+        "color": "#000000"
+      },
+      "inner_shadow": {
+        "enabled": true,
+        "opacity": 0.80,
+        "angle": 135,
+        "distance": 32,
+        "color": "#FFFFFF"
+      }
+    },
+    {
+      "id": "blade_left_wing",
+      "shape": "polygon",
+      "points": [
+        [152, 54],
+        [292, 66],
+        [350, 124],
+        [308, 166],
+        [258, 122],
+        [176, 98]
+      ],
+      "fill": "#57C5C2",
+      "stroke": "#1C595D",
+      "inner_glow": {
+        "enabled": true,
+        "opacity": 0.75,
+        "size": 10,
+        "color": "#000000"
+      },
+      "inner_shadow": {
+        "enabled": true,
+        "opacity": 0.80,
+        "angle": 135,
+        "distance": 46,
+        "color": "#FFFFFF"
+      },
+      "facets": [
+        {
+          "points": [[152, 54], [292, 66], [330, 104], [240, 94]],
+          "color": "#FFFFFF",
+          "mode": "overlay",
+          "opacity": 0.35
+        },
+        {
+          "points": [[176, 98], [258, 122], [308, 166], [332, 142], [256, 106]],
+          "color": "#000000",
+          "mode": "overlay",
+          "opacity": 0.30
+        }
+      ]
+    },
+    {
+      "id": "blade_right_wing",
+      "shape": "polygon",
+      "points": [
+        [388, 162],
+        [446, 220],
+        [458, 360],
+        [414, 336],
+        [390, 254],
+        [346, 204]
+      ],
+      "fill": "#57C5C2",
+      "stroke": "#1C595D",
+      "inner_glow": {
+        "enabled": true,
+        "opacity": 0.75,
+        "size": 10,
+        "color": "#000000"
+      },
+      "inner_shadow": {
+        "enabled": true,
+        "opacity": 0.80,
+        "angle": 135,
+        "distance": 42,
+        "color": "#FFFFFF"
+      },
+      "facets": [
+        {
+          "points": [[388, 162], [446, 220], [458, 360], [428, 250]],
+          "color": "#FFFFFF",
+          "mode": "overlay",
+          "opacity": 0.30
+        },
+        {
+          "points": [[346, 204], [390, 254], [414, 336], [442, 344], [408, 240]],
+          "color": "#000000",
+          "mode": "overlay",
+          "opacity": 0.32
+        }
+      ]
+    },
+    {
+      "id": "head_socket",
+      "shape": "polygon",
+      "points": [
+        [330, 88],
+        [404, 114],
+        [424, 182],
+        [356, 212],
+        [300, 156]
+      ],
+      "fill": "#7AD4D0",
+      "stroke": "#1C595D",
+      "inner_glow": {
+        "enabled": true,
+        "opacity": 0.80,
+        "size": 12,
+        "color": "#000000"
+      },
+      "inner_shadow": {
+        "enabled": true,
+        "opacity": 0.80,
+        "angle": 135,
+        "distance": 54,
+        "color": "#FFFFFF"
+      },
+      "facets": [
+        {
+          "points": [[330, 88], [404, 114], [358, 148], [300, 156]],
+          "color": "#FFFFFF",
+          "mode": "overlay",
+          "opacity": 0.30
+        }
+      ]
+    }
+  ]
+}

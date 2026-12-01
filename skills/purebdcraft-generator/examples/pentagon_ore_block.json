@@ -1,0 +1,125 @@
+{
+  "name": "pentagon_ore_block",
+  "output": "assets/example/textures/block/pentagon_ore_block.png",
+  "category": "block",
+  "nether": false,
+  "tile_wrap": true,
+  "transparency": "opaque",
+  "background": "#4D5158",
+  "parts": [
+    {
+      "id": "stone_slab_center",
+      "shape": "polygon",
+      "points": [
+        [152, 72],
+        [364, 54],
+        [406, 224],
+        [278, 314],
+        [108, 232]
+      ],
+      "fill": "#868B91",
+      "stroke": "#3C4046",
+      "inner_glow": { "enabled": true, "opacity": 0.70, "size": 12, "color": "#000000" },
+      "inner_shadow": { "enabled": true, "opacity": 0.75, "angle": 135, "distance": 42, "color": "#FFFFFF" }
+    },
+    {
+      "id": "stone_slab_seam_right",
+      "shape": "polygon",
+      "points": [
+        [382, 54],
+        [634, 72],
+        [606, 238],
+        [422, 230]
+      ],
+      "fill": "#7C8188",
+      "stroke": "#3C4046",
+      "inner_glow": { "enabled": true, "opacity": 0.70, "size": 12, "color": "#000000" },
+      "inner_shadow": { "enabled": true, "opacity": 0.75, "angle": 135, "distance": 42, "color": "#FFFFFF" }
+    },
+    {
+      "id": "stone_slab_bottom_left",
+      "shape": "polygon",
+      "points": [
+        [64, 248],
+        [272, 326],
+        [232, 548],
+        [-28, 536],
+        [-36, 336]
+      ],
+      "fill": "#7F848A",
+      "stroke": "#3C4046",
+      "inner_glow": { "enabled": true, "opacity": 0.70, "size": 12, "color": "#000000" },
+      "inner_shadow": { "enabled": true, "opacity": 0.75, "angle": 135, "distance": 44, "color": "#FFFFFF" }
+    },
+    {
+      "id": "stone_slab_bottom_right",
+      "shape": "polygon",
+      "points": [
+        [290, 326],
+        [434, 246],
+        [564, 336],
+        [494, 548],
+        [250, 544]
+      ],
+      "fill": "#8A8F96",
+      "stroke": "#3C4046",
+      "inner_glow": { "enabled": true, "opacity": 0.70, "size": 12, "color": "#000000" },
+      "inner_shadow": { "enabled": true, "opacity": 0.75, "angle": 135, "distance": 44, "color": "#FFFFFF" }
+    },
+    {
+      "id": "ore_crystal_1",
+      "shape": "regular_polygon",
+      "cx": 258,
+      "cy": 176,
+      "radius": 62,
+      "sides": 5,
+      "rotation": -78,
+      "jitter": [1.05, 0.92, 1.0, 0.96, 1.08],
+      "fill": "#57C5C2",
+      "stroke": "#1C595D",
+      "inner_glow": { "enabled": true, "opacity": 0.80, "size": 10, "color": "#000000" },
+      "inner_shadow": { "enabled": true, "opacity": 0.85, "angle": 135, "distance": 40, "color": "#FFFFFF" }
+    },
+    {
+      "id": "ore_crystal_2",
+      "shape": "regular_polygon",
+      "cx": 496,
+      "cy": 146,
+      "radius": 46,
+      "sides": 5,
+      "rotation": -32,
+      "jitter": [0.95, 1.08, 0.94, 1.04, 0.98],
+      "fill": "#57C5C2",
+      "stroke": "#1C595D",
+      "inner_glow": { "enabled": true, "opacity": 0.80, "size": 8, "color": "#000000" },
+      "inner_shadow": { "enabled": true, "opacity": 0.85, "angle": 135, "distance": 32, "color": "#FFFFFF" }
+    },
+    {
+      "id": "ore_crystal_3",
+      "shape": "regular_polygon",
+      "cx": 392,
+      "cy": 412,
+      "radius": 58,
+      "sides": 5,
+      "rotation": -105,
+      "jitter": [1.06, 0.96, 1.02, 0.90, 1.05],
+      "fill": "#57C5C2",
+      "stroke": "#1C595D",
+      "inner_glow": { "enabled": true, "opacity": 0.80, "size": 10, "color": "#000000" },
+      "inner_shadow": { "enabled": true, "opacity": 0.85, "angle": 135, "distance": 40, "color": "#FFFFFF" }
+    },
+    {
+      "id": "ore_crystal_4",
+      "shape": "regular_polygon",
+      "cx": 124,
+      "cy": 408,
+      "radius": 42,
+      "sides": 5,
+      "rotation": -50,
+      "fill": "#57C5C2",
+      "stroke": "#1C595D",
+      "inner_glow": { "enabled": true, "opacity": 0.80, "size": 8, "color": "#000000" },
+      "inner_shadow": { "enabled": true, "opacity": 0.85, "angle": 135, "distance": 28, "color": "#FFFFFF" }
+    }
+  ]
+}

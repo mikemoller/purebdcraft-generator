@@ -1,0 +1,12 @@
+{
+  "$schema": "https://skills.sh/schemas/skills.sh.schema.json",
+  "groupings": [
+    {
+      "title": "PureBDCraft Generator",
+      "description": "Generate, convert, validate, and package PureBDCraft-style Minecraft resource packs and mod patches grounded in BDcraft-Patches/Guides.",
+      "skills": [
+        "purebdcraft-generator"
+      ]
+    }
+  ]
+}
